@@ -12,6 +12,7 @@ namespace DeadAlive.World
         public float lot;       // inside a flattened lot/yard 0..1
         public float waterY;    // water surface at this point (sea level if none)
         public bool blockTrees;
+        public bool trail;      // on a footpath (A12)
     }
 
     /// <summary>
@@ -108,6 +109,12 @@ namespace DeadAlive.World
                 var s = l.Roads[l.RoadIdx.Items[ro.x + k]];
                 float d = DistanceToSegment(p, s.a.xz, s.b.xz, out _);
                 float half = s.width * 0.5f;
+                if (s.cls == (int)RoadClass.Trail)
+                {
+                    info.dirt = math.max(info.dirt, (1f - math.smoothstep(half - 0.4f, half + 0.6f, d)) * 0.85f);
+                    if (d < half + 1.5f) { info.blockTrees = true; info.trail = true; }
+                    continue;
+                }
                 float w = 1f - math.smoothstep(half - 0.5f, half + 1.25f, d);
                 if (s.cls == (int)RoadClass.Dirt) info.dirt = math.max(info.dirt, w);
                 else info.asphalt = math.max(info.asphalt, w);

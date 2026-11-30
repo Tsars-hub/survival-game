@@ -101,6 +101,13 @@ namespace DeadAlive.World
                 layout.settlements.AddRange(sites);
             });
 
+            Stage("Trails", 0.9f, progress, () =>
+            {
+                var trails = new TrailBuilder(Grid, Hydrology, Inputs.roads, layout);
+                trails.Build((uint)Seed);
+                Warnings.AddRange(trails.Warnings);
+            });
+
             progress?.Invoke("Done", 1f);
             return layout;
         }

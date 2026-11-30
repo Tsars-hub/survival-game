@@ -34,6 +34,7 @@ namespace DeadAlive.World
             RoadClass.Highway => new Color(0.95f, 0.95f, 0.95f),
             RoadClass.Secondary => new Color(0.8f, 0.78f, 0.7f),
             RoadClass.Dirt => new Color(0.55f, 0.42f, 0.28f),
+            RoadClass.Trail => new Color(0.78f, 0.62f, 0.38f),
             _ => new Color(0.65f, 0.65f, 0.65f)
         };
 
@@ -138,14 +139,19 @@ namespace DeadAlive.World
             }
             if (o.roads)
             {
-                for (int pass = 0; pass < 4; pass++)
+                for (int pass = 0; pass < 5; pass++)
                 {
-                    var cls = pass == 0 ? RoadClass.Dirt : pass == 1 ? RoadClass.Street : pass == 2 ? RoadClass.Secondary : RoadClass.Highway;
+                    var cls = pass == 0 ? RoadClass.Trail : pass == 1 ? RoadClass.Dirt : pass == 2 ? RoadClass.Street : pass == 3 ? RoadClass.Secondary : RoadClass.Highway;
                     foreach (var r in layout.roads)
                     {
                         if (r.cls != cls) continue;
                         int rad = Rad(r.width, cls == RoadClass.Highway && !region ? 1 : 0);
-                        for (int i = 0; i < r.points.Count - 1; i++) Line(r.points[i].xz, r.points[i + 1].xz, RoadColor(cls), rad);
+                        bool dashed = cls == RoadClass.Trail;
+                        for (int i = 0; i < r.points.Count - 1; i++)
+                        {
+                            if (dashed && (i & 2) != 0) continue; // dashed footpaths
+                            Line(r.points[i].xz, r.points[i + 1].xz, RoadColor(cls), rad);
+                        }
                     }
                 }
                 foreach (var c in layout.crossings)

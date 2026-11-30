@@ -137,7 +137,8 @@ namespace DeadAlive.World
                 float shoulder = roads != null ? roads.ShoulderFor(r.cls) : RoadSettings.DefaultShoulder(r.cls);
                 for (int i = 0; i < r.points.Count - 1; i++)
                 {
-                    int noGrade = 0;
+                    int noGrade = r.cls == RoadClass.Trail ? 1 : 0;
+                    if (noGrade == 0)
                     foreach (var c in layout.crossings)
                         if (c.road == ri && (c.kind == CrossingKind.Bridge || c.kind == CrossingKind.Tunnel) && i >= c.startIdx && i < c.endIdx) { noGrade = 1; break; }
                     var s = new RoadSegN { a = r.points[i], b = r.points[i + 1], width = r.width, shoulder = shoulder, cls = (int)r.cls, noGrade = noGrade };

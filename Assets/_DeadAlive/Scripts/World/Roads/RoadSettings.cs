@@ -20,6 +20,14 @@ namespace DeadAlive.World
         public RoadClassSpec secondary = new RoadClassSpec { width = 7f, shoulder = 8f, maxGrade = 0.10f, mesh = true };
         public RoadClassSpec dirt = new RoadClassSpec { width = 4.5f, shoulder = 5f, maxGrade = 0.14f, mesh = false };
         public RoadClassSpec street = new RoadClassSpec { width = 7f, shoulder = 4f, maxGrade = 0.12f, mesh = true };
+        [Tooltip("Footpaths through forests (A12): splat-only, terrain not graded.")]
+        public RoadClassSpec trail = new RoadClassSpec { width = 2f, shoulder = 1.5f, maxGrade = 0.35f, mesh = false };
+
+        [Header("Trails (A12)")]
+        [Tooltip("Max distance (m) from a remote site to its trail partner.")] public float trailMaxLink = 1700f;
+        [Tooltip("Share of nearby hamlet pairs that also get a forest trail.")] [Range(0f, 1f)] public float trailHamletPairShare = 0.3f;
+        [Tooltip("Max hamlet-to-hamlet trail length (m).")] public float trailHamletMaxLink = 1800f;
+        [Tooltip("Slope penalty for trails (much more tolerant than roads).")] public float trailSlopePenalty = 60f;
 
         [Header("Pathfinding cost")]
         [Tooltip("Slope penalty factor: cost *= 1 + k * slope².")] public float slopePenalty = 900f;
@@ -42,6 +50,7 @@ namespace DeadAlive.World
             RoadClass.Highway => highway,
             RoadClass.Secondary => secondary,
             RoadClass.Dirt => dirt,
+            RoadClass.Trail => trail,
             _ => street
         };
 
@@ -52,6 +61,7 @@ namespace DeadAlive.World
             RoadClass.Highway => 10f,
             RoadClass.Secondary => 8f,
             RoadClass.Dirt => 5f,
+            RoadClass.Trail => 1.5f,
             _ => 4f
         };
     }

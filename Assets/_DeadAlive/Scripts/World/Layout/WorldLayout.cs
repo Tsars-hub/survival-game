@@ -4,7 +4,8 @@ using Unity.Mathematics;
 
 namespace DeadAlive.World
 {
-    public enum RoadClass : byte { Highway, Secondary, Dirt, Street }
+    /// <summary>Trail (A12) = 1.5–2.5 m splat-only footpath through forests; terrain is not graded under it.</summary>
+    public enum RoadClass : byte { Highway, Secondary, Dirt, Street, Trail }
     public enum CrossingKind : byte { Ford, Culvert, Bridge, Tunnel }
     public enum RiverOutlet : byte { Sea, Lake, River, Sink }
     public enum LotKind : byte { Generated, Prefab }
@@ -92,7 +93,8 @@ namespace DeadAlive.World
     [Serializable]
     public sealed class WorldLayout
     {
-        public const int FormatVersion = 1;
+        /// <summary>2 = A12 trails (RoadClass.Trail). Older saved layouts are regenerated from their seed.</summary>
+        public const int FormatVersion = 2;
 
         public int seed;
         public int worldSize;

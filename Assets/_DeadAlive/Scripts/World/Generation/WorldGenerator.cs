@@ -171,7 +171,7 @@ namespace DeadAlive.World
                 for (int i = 0; i < 600; i++)
                 {
                     var road = roads[rng.Range(0, roads.Count)];
-                    if (road.points.Count < 2 || road.cls == RoadClass.Street) continue;
+                    if (road.points.Count < 2 || road.cls == RoadClass.Street || road.cls == RoadClass.Trail) continue;
                     int k = rng.Range(0, road.points.Count - 1);
                     var a = road.points[k]; var b = road.points[k + 1];
                     var dir = new Vector2(b.x - a.x, b.z - a.z).normalized;
