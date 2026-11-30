@@ -18,7 +18,7 @@ namespace DeadAlive.EditorTools
         private int _seed = 1234;
         private int _worldSize = 8192;
         private int _resolution = 1024;
-        private bool _water = true, _roads = true, _lots = true, _bounds = true;
+        private bool _water = true, _roads = true, _lots = true, _bounds = true, _forest = true;
 
         private WorldLayout _layout;
         private WorldLayoutBuilder _builder;
@@ -74,8 +74,9 @@ namespace DeadAlive.EditorTools
             {
                 bool w = GUILayout.Toggle(_water, "Water", "Button"), r = GUILayout.Toggle(_roads, "Roads", "Button");
                 bool l = GUILayout.Toggle(_lots, "Lots/Fields", "Button"), b = GUILayout.Toggle(_bounds, "Settlements", "Button");
-                if ((w != _water || r != _roads || l != _lots || b != _bounds) && _layout != null) { _water = w; _roads = r; _lots = l; _bounds = b; Render(); }
-                _water = w; _roads = r; _lots = l; _bounds = b;
+                bool f = GUILayout.Toggle(_forest, "Forest density", "Button");
+                if ((w != _water || r != _roads || l != _lots || b != _bounds || f != _forest) && _layout != null) { _water = w; _roads = r; _lots = l; _bounds = b; _forest = f; Render(); }
+                _water = w; _roads = r; _lots = l; _bounds = b; _forest = f;
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -129,7 +130,7 @@ namespace DeadAlive.EditorTools
         {
             if (_layout == null) return;
             var o = WorldMapRenderer.Options.Default;
-            o.resolution = _resolution; o.water = _water; o.roads = _roads; o.lots = _lots; o.settlementBounds = _bounds;
+            o.resolution = _resolution; o.water = _water; o.roads = _roads; o.lots = _lots; o.settlementBounds = _bounds; o.forest = _forest;
             if (_focus >= 0)
             {
                 var s = _layout.settlements[_focus];

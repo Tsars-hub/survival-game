@@ -83,6 +83,39 @@ namespace DeadAlive.World
         }
     }
 
+    /// <summary>Canopy density (trees/ha, masks ignored) per map pixel from precomputed heights.</summary>
+    [BurstCompile]
+    public struct ForestMapJob : IJobParallelFor
+    {
+        [ReadOnly] public WorldGenParams Params;
+        [ReadOnly] public ForestNative Forest;
+        [ReadOnly] public NativeArray<float> Heights;
+        public int Res;
+        public float2 Origin;
+        public float Pixel;
+        [WriteOnly] public NativeArray<float> Density;
+
+        public void Execute(int i)
+        {
+            float x = Origin.x + (i % Res + 0.5f) * Pixel, z = Origin.y + (i / Res + 0.5f) * Pixel;
+            float h = Heights[i];
+            Density[i] = TerrainComposer.ForestDensity(Params, Forest, x, z, h, WorldNoise.Classify(Params, x, z, h));
+        }
+
+        public static float[] Sample(in WorldGenParams g, WorldGenSettings settings, int seed, float[] heights, float2 origin, float pixel, int res)
+        {
+            var forest = settings.BuildForest(seed, Allocator.TempJob);
+            var h = new NativeArray<float>(heights, Allocator.TempJob);
+            var d = new NativeArray<float>(res * res, Allocator.TempJob);
+            try
+            {
+                new ForestMapJob { Params = g, Forest = forest, Heights = h, Res = res, Origin = origin, Pixel = pixel, Density = d }.Schedule(res * res, 256).Complete();
+                return d.ToArray();
+            }
+            finally { forest.Dispose(); h.Dispose(); d.Dispose(); }
+        }
+    }
+
     /// <summary>One undergrowth instance in world space.</summary>
     public struct ScatterOut
     {

@@ -13,10 +13,12 @@ namespace DeadAlive.World
         {
             public int resolution;
             public bool lots, settlementBounds, roads, water;
+            /// <summary>Tint land by canopy density (A12).</summary>
+            public bool forest;
             /// <summary>Optional zoom region (world XZ min corner + edge length). regionSize &lt;= 0 renders the whole world.</summary>
             public Vector2 regionMin;
             public float regionSize;
-            public static Options Default => new Options { resolution = 1024, lots = true, settlementBounds = true, roads = true, water = true };
+            public static Options Default => new Options { resolution = 1024, lots = true, settlementBounds = true, roads = true, water = true, forest = true };
         }
 
         public static Color SettlementColor(SettlementType t) => t switch
@@ -57,6 +59,8 @@ namespace DeadAlive.World
             else heights = RegionHeightJob.Sample(p, origin, px, res);
             var cols = new Color32[res * res];
             float sea = settings.seaLevel;
+            float[] canopy = o.forest && settings.HasSpecies ? ForestMapJob.Sample(p, settings, layout.seed, heights, origin, px, res) : null;
+            var forestCol = new Color(0.12f, 0.26f, 0.12f);
             float slopeScale = 0.08f * (layout.worldSize / res) / px * (region ? 0.25f : 1f);
 
             for (int y = 0; y < res; y++)
@@ -72,6 +76,7 @@ namespace DeadAlive.World
                     {
                         float rel = math.saturate((h - sea) / 400f);
                         c = Color.Lerp(new Color(0.36f, 0.48f, 0.26f), new Color(0.55f, 0.52f, 0.45f), rel);
+                        if (canopy != null) c = Color.Lerp(c, forestCol, math.saturate(canopy[y * res + x] / 400f) * 0.85f);
                         if (h - sea > 430f) c = Color.Lerp(c, Color.white, math.saturate((h - sea - 430f) / 80f));
                         c *= 0.55f + shade * 0.6f; c.a = 1f;
                     }

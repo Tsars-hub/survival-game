@@ -29,6 +29,17 @@ namespace DeadAlive.Gameplay.AI
         [Header("Perception")]
         [SerializeField] private float _perceptionInterval = 0.25f;
         [SerializeField] private LayerMask _sightBlockers = ~0;
+        [Tooltip("Lowest sight-range factor forest canopy can reduce vision to (0..1).")]
+        [SerializeField] [Range(0f, 1f)] private float _minVegetationVisibility = 0.25f;
+
+        private WorldGenerator _world;
+
+        /// <summary>Share of the sight line not blocked by trees/undergrowth (1 = open ground).</summary>
+        private float VegetationVisibility(Vector3 target)
+        {
+            if (_world == null) _world = Services.Get<WorldGenerator>();
+            return VegetationQuery.SightVisibility(_world, _eye.position, target);
+        }
 
         private readonly NetworkVariable<byte> _state = new NetworkVariable<byte>();
         private readonly NetworkVariable<byte> _defIndex = new NetworkVariable<byte>();
@@ -215,6 +226,7 @@ namespace DeadAlive.Gameplay.AI
                 if (light != null && light.IsOn) range = Mathf.Max(range, _def.sightRange * 1.3f);
                 if (d > range) continue;
                 if (State != ZombieState.Chase && Vector3.Angle(transform.forward, chest - _eye.position) > _def.fieldOfView * 0.5f) continue;
+                if (d > range * Mathf.Max(_minVegetationVisibility, VegetationVisibility(chest))) continue; // dense forest hides players
                 if (Physics.Linecast(_eye.position, chest, out var hit, _sightBlockers, QueryTriggerInteraction.Ignore)
                     && hit.collider.GetComponentInParent<PlayerCharacter>() != p) continue;
                 if (d < bestDist) { best = p; bestDist = d; }
@@ -299,6 +311,7 @@ namespace DeadAlive.Gameplay.AI
             float d = Vector3.Distance(_eye.position, chest);
             if (d < _def.proximitySense) return true;
             if (d > _def.sightRange * 1.2f) return false;
+            if (d > _def.sightRange * 1.2f * Mathf.Max(_minVegetationVisibility + 0.2f, VegetationVisibility(chest))) return false;
             return !Physics.Linecast(_eye.position, chest, out var hit, _sightBlockers, QueryTriggerInteraction.Ignore)
                    || hit.collider.GetComponentInParent<PlayerCharacter>() == p;
         }
