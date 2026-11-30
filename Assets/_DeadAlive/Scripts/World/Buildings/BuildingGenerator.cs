@@ -50,17 +50,24 @@ namespace DeadAlive.World
             var fp = p.Footprint;
             float wallH = fh - slab;
 
-            // Foundation + ground slab (extends below ground to hide terrain seams).
-            mk.Box(GreyboxMeshKit.MatFloor, new Vector3(0f, (slab - kit.foundationDepth) * 0.5f, 0f), new Vector3(p.W, slab + kit.foundationDepth, p.D));
+            // Foundation + ground slab per footprint part (extends below ground to hide terrain seams).
+            foreach (var part in Parts(p))
+            {
+                var pc = part.Center;
+                mk.Box(GreyboxMeshKit.MatFloor, new Vector3(pc.x, (slab - kit.foundationDepth) * 0.5f, pc.y), new Vector3(part.W, slab + kit.foundationDepth, part.D));
+            }
 
-            // Upper slabs with a stairwell hole (landing kept at the arrival end).
+            // Upper slabs with a stairwell hole in the main part (landing kept at the arrival end).
+            var main = p.Main;
             for (int f = 1; f < p.floors; f++)
             {
                 float y = f * fh + slab * 0.5f;
-                if (!p.hasStair) { mk.Box(GreyboxMeshKit.MatFloor, new Vector3(0f, y, 0f), new Vector3(p.W, slab, p.D)); continue; }
+                for (int i = 1; i < p.parts.Count; i++) SlabRect(mk, p.parts[i], y, slab);
+                if (!p.hasStair) { var mc = main.Center; mk.Box(GreyboxMeshKit.MatFloor, new Vector3(mc.x, y, mc.y), new Vector3(main.W, slab, main.D)); continue; }
                 var s = p.stair;
-                SlabRect(mk, new RectF(s.x1, fp.z0, fp.x1, fp.z1), y, slab);
-                if (s.z1 < fp.z1 - 0.01f) SlabRect(mk, new RectF(fp.x0, s.z1, s.x1, fp.z1), y, slab);
+                SlabRect(mk, new RectF(s.x1, main.z0, main.x1, main.z1), y, slab);
+                if (s.z1 < main.z1 - 0.01f) SlabRect(mk, new RectF(main.x0, s.z1, s.x1, main.z1), y, slab);
+                if (s.z0 > main.z0 + 0.01f) SlabRect(mk, new RectF(main.x0, main.z0, s.x1, s.z0), y, slab);
                 bool landingTop = f % 2 == 1;
                 SlabRect(mk, landingTop ? new RectF(s.x0, s.z1 - FloorPlanner.Landing, s.x1, s.z1) : new RectF(s.x0, s.z0, s.x1, s.z0 + FloorPlanner.Landing), y, slab);
             }
@@ -74,25 +81,34 @@ namespace DeadAlive.World
             for (int f = 0; f < p.floors; f++)
             {
                 float yc = f * fh + slab + wallH * 0.5f;
-                foreach (var c in new[] { new Vector2(fp.x0, fp.z0), new Vector2(fp.x1, fp.z0), new Vector2(fp.x0, fp.z1), new Vector2(fp.x1, fp.z1) })
-                    mk.Box(GreyboxMeshKit.MatWall, new Vector3(c.x, yc, c.y), new Vector3(t, wallH, t));
+                foreach (var q in Parts(p))
+                    foreach (var c in new[] { new Vector2(q.x0, q.z0), new Vector2(q.x1, q.z0), new Vector2(q.x0, q.z1), new Vector2(q.x1, q.z1) })
+                        mk.Box(GreyboxMeshKit.MatWall, new Vector3(c.x, yc, c.y), new Vector3(t, wallH, t));
             }
 
             // Switch-back ramps between floors.
             if (p.hasStair) BuildStairs(mk, p, kit);
 
-            // Roof.
+            // Roof (per footprint part).
             float top = p.floors * fh;
-            mk.Box(GreyboxMeshKit.MatRoof, new Vector3(0f, top + slab * 0.5f, 0f), new Vector3(p.W + 0.3f, slab, p.D + 0.3f));
-            if (p.roof == RoofStyle.Flat && p.parapet)
+            foreach (var q in Parts(p))
             {
-                float ph = 0.8f, py = top + slab + ph * 0.5f;
-                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(0f, py, fp.z0), new Vector3(p.W + 0.3f, ph, t));
-                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(0f, py, fp.z1), new Vector3(p.W + 0.3f, ph, t));
-                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(fp.x0, py, 0f), new Vector3(t, ph, p.D));
-                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(fp.x1, py, 0f), new Vector3(t, ph, p.D));
+                var qc = q.Center;
+                mk.Box(GreyboxMeshKit.MatRoof, new Vector3(qc.x, top + slab * 0.5f, qc.y), new Vector3(q.W + 0.3f, slab, q.D + 0.3f));
+                if (p.roof == RoofStyle.Flat && p.parapet)
+                {
+                    float ph = 0.8f, py = top + slab + ph * 0.5f;
+                    mk.Box(GreyboxMeshKit.MatTrim, new Vector3(qc.x, py, q.z0), new Vector3(q.W + 0.3f, ph, t));
+                    mk.Box(GreyboxMeshKit.MatTrim, new Vector3(qc.x, py, q.z1), new Vector3(q.W + 0.3f, ph, t));
+                    mk.Box(GreyboxMeshKit.MatTrim, new Vector3(q.x0, py, qc.y), new Vector3(t, ph, q.D));
+                    mk.Box(GreyboxMeshKit.MatTrim, new Vector3(q.x1, py, qc.y), new Vector3(t, ph, q.D));
+                }
+                else if (p.roof == RoofStyle.Gable) BuildGable(mk, q, top + slab);
+                else if (p.roof == RoofStyle.Hip) BuildHip(mk, q, top + slab);
+                else if (p.roof == RoofStyle.Sawtooth) BuildSawtooth(mk, q, top + slab);
             }
-            else if (p.roof == RoofStyle.Gable) BuildGable(mk, p, top + slab);
+            if (p.trusses) BuildTrusses(mk, p, top);
+            BuildDressing(mk, p, kit);
 
             // Doors (in wall order) – instantiated before furniture so stable-ID order is deterministic.
             int sockets = 0;
@@ -104,7 +120,8 @@ namespace DeadAlive.World
                         Vector2 dir = (w.b - w.a).normalized;
                         Vector2 c = w.a + dir * o.offset;
                         float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
-                        var d = Object.Instantiate(kit.door, root.transform, false);
+                        bool locked = (w.roomA >= 0 && p.rooms[w.roomA].Locked) || (w.roomB >= 0 && p.rooms[w.roomB].Locked);
+                        var d = Object.Instantiate(locked && kit.lockedDoor != null ? kit.lockedDoor : kit.door, root.transform, false);
                         d.transform.localPosition = new Vector3(c.x, w.floor * fh + slab, c.y);
                         d.transform.localRotation = Quaternion.Euler(0f, yaw + 90f, 0f);
                         d.name = $"Door_{sockets}";
@@ -181,28 +198,146 @@ namespace DeadAlive.World
             }
         }
 
-        private static void BuildGable(GreyboxMeshKit mk, BuildingPlan p, float baseY)
+        private static List<RectF> Parts(BuildingPlan p)
         {
-            bool ridgeX = p.W >= p.D;
-            float span = ridgeX ? p.D : p.W, length = (ridgeX ? p.W : p.D) + 0.5f;
+            if (p.parts.Count > 0) return p.parts;
+            return new List<RectF> { p.Footprint };
+        }
+
+        /// <summary>Hip roof: two sloped trapezoids along the long axis + two triangular ends (double-sided greybox).</summary>
+        private static void BuildHip(GreyboxMeshKit mk, RectF q, float baseY)
+        {
+            var c = q.Center;
+            bool ridgeX = q.W >= q.D;
+            float span = ridgeX ? q.D : q.W, len = ridgeX ? q.W : q.D;
+            float half = span * 0.5f + 0.25f, rise = span * 0.3f, ridgeHalf = Mathf.Max(0f, len * 0.5f - half);
+            Vector3 P(float along, float across, float y) => ridgeX ? new Vector3(c.x + along, y, c.y + across) : new Vector3(c.x + across, y, c.y + along);
+            float e = len * 0.5f + 0.25f;
+            Vector3 r0 = P(-ridgeHalf, 0f, baseY + rise), r1 = P(ridgeHalf, 0f, baseY + rise);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 a = P(-e, side * half, baseY), b = P(e, side * half, baseY);
+                mk.Triangle(GreyboxMeshKit.MatRoof, a, b, r1);
+                mk.Triangle(GreyboxMeshKit.MatRoof, a, r1, r0);
+                // Ends
+                Vector3 ea = P(side * e, -half, baseY), eb = P(side * e, half, baseY);
+                mk.Triangle(GreyboxMeshKit.MatRoof, ea, eb, side < 0 ? r0 : r1);
+            }
+        }
+
+        /// <summary>Factory sawtooth: repeated sloped roof strips with vertical glazing facing -X.</summary>
+        private static void BuildSawtooth(GreyboxMeshKit mk, RectF q, float baseY)
+        {
+            const float tooth = 6f, rise = 2.2f;
+            int n = Mathf.Max(1, Mathf.RoundToInt(q.W / tooth));
+            float w = q.W / n, slope = Mathf.Sqrt(w * w + rise * rise), ang = Mathf.Atan2(rise, w) * Mathf.Rad2Deg;
+            for (int i = 0; i < n; i++)
+            {
+                float x0 = q.x0 + i * w;
+                // Slope rises towards +X; glazing on the high side.
+                mk.Box(GreyboxMeshKit.MatRoof, new Vector3(x0 + w * 0.5f, baseY + rise * 0.5f, q.Center.y), new Vector3(slope, 0.15f, q.D + 0.3f), Quaternion.Euler(0f, 0f, ang), false);
+                mk.Box(GreyboxMeshKit.MatGlass, new Vector3(x0 + w - 0.05f, baseY + rise * 0.5f, q.Center.y), new Vector3(0.08f, rise, q.D), false);
+            }
+        }
+
+        /// <summary>Exposed steel trusses in tall open halls (no colliders).</summary>
+        private static void BuildTrusses(GreyboxMeshKit mk, BuildingPlan p, float top)
+        {
+            foreach (var q in Parts(p))
+            {
+                bool spanX = q.W <= q.D; // beams cross the short span
+                float span = spanX ? q.W : q.D, len = spanX ? q.D : q.W;
+                int n = Mathf.Max(1, Mathf.FloorToInt(len / 6f));
+                var c = q.Center;
+                for (int i = 1; i < n; i++)
+                {
+                    float along = (spanX ? q.z0 : q.x0) + len * i / n;
+                    Vector3 mid = spanX ? new Vector3(c.x, top - 0.45f, along) : new Vector3(along, top - 0.45f, c.y);
+                    Vector3 size = spanX ? new Vector3(span - 0.3f, 0.35f, 0.2f) : new Vector3(0.2f, 0.35f, span - 0.3f);
+                    mk.Box(GreyboxMeshKit.MatMetal, mid, size, false);
+                    mk.Box(GreyboxMeshKit.MatMetal, mid + Vector3.down * 1.0f, spanX ? new Vector3(span * 0.6f, 0.15f, 0.15f) : new Vector3(0.15f, 0.15f, span * 0.6f), false);
+                    mk.Box(GreyboxMeshKit.MatMetal, mid + Vector3.down * 0.5f, new Vector3(0.15f, 1.0f, 0.15f), false);
+                }
+            }
+        }
+
+        /// <summary>Porch (front), decorative balconies (upper floors, front), fire escape (right side), yard fence.</summary>
+        private static void BuildDressing(GreyboxMeshKit mk, BuildingPlan p, BuildingKit kit)
+        {
+            var m = p.Main;
+            var c = m.Center;
+            float slab = kit.slabThickness, fh = p.floorHeight;
+            if (p.porch)
+            {
+                float pw = Mathf.Min(m.W - 1f, Mathf.Max(3f, m.W * 0.6f)), pd = 2.2f;
+                float pz = m.z1 + pd * 0.5f;
+                mk.Box(GreyboxMeshKit.MatFloor, new Vector3(c.x, slab * 0.5f - 0.1f, pz), new Vector3(pw, slab + 0.2f, pd));
+                float ry = Mathf.Min(fh, 2.7f);
+                foreach (float sx in new[] { -1f, 1f })
+                    mk.Box(GreyboxMeshKit.MatTrim, new Vector3(c.x + sx * (pw * 0.5f - 0.1f), slab + ry * 0.5f, m.z1 + pd - 0.1f), new Vector3(0.15f, ry, 0.15f));
+                mk.Box(GreyboxMeshKit.MatRoof, new Vector3(c.x, slab + ry + 0.06f, pz), new Vector3(pw + 0.3f, 0.12f, pd + 0.2f), false);
+            }
+            if (p.balconies && p.floors > 1)
+            {
+                int n = Mathf.Max(1, Mathf.FloorToInt(m.W / 6f));
+                for (int f = 1; f < p.floors; f++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        float bx = m.x0 + m.W * (i + 0.5f) / n, y = f * fh + slab * 0.5f;
+                        mk.Box(GreyboxMeshKit.MatFloor, new Vector3(bx, y, m.z1 + 0.6f), new Vector3(2.6f, slab, 1.2f), false);
+                        mk.Box(GreyboxMeshKit.MatMetal, new Vector3(bx, y + 0.55f, m.z1 + 1.15f), new Vector3(2.6f, 0.9f, 0.06f), false);
+                    }
+            }
+            if (p.fireEscape && p.floors > 1)
+            {
+                float x = m.x1 + 0.7f, z = c.y;
+                for (int f = 1; f < p.floors; f++)
+                {
+                    float y = f * fh + slab * 0.5f;
+                    mk.Box(GreyboxMeshKit.MatMetal, new Vector3(x, y, z), new Vector3(1.3f, 0.1f, 3.2f), false);
+                    mk.Box(GreyboxMeshKit.MatMetal, new Vector3(x + 0.6f, y + 0.5f, z), new Vector3(0.05f, 1f, 3.2f), false);
+                    // Ladder down to the platform below (or towards the ground).
+                    float y0 = f == 1 ? 2.2f : y - fh;
+                    mk.Box(GreyboxMeshKit.MatMetal, new Vector3(x + 0.3f, (y0 + y) * 0.5f, z + 1.2f), new Vector3(0.5f, y - y0, 0.06f), false);
+                }
+            }
+            if (p.fence)
+            {
+                var fp = p.Footprint;
+                float x0 = fp.x0 - 1.6f, x1 = fp.x1 + 1.6f, z0 = fp.z0 - 2.4f, z1 = fp.z1 + 2.4f, h = 1.0f, th = 0.08f;
+                float gate = 1.6f, gx0 = c.x - gate * 0.5f, gx1 = c.x + gate * 0.5f;
+                mk.Box(GreyboxMeshKit.MatTrim, new Vector3((x0 + gx0) * 0.5f, h * 0.5f, z1), new Vector3(gx0 - x0, h, th));
+                mk.Box(GreyboxMeshKit.MatTrim, new Vector3((gx1 + x1) * 0.5f, h * 0.5f, z1), new Vector3(x1 - gx1, h, th));
+                mk.Box(GreyboxMeshKit.MatTrim, new Vector3((x0 + x1) * 0.5f, h * 0.5f, z0), new Vector3(x1 - x0, h, th));
+                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(x0, h * 0.5f, (z0 + z1) * 0.5f), new Vector3(th, h, z1 - z0));
+                mk.Box(GreyboxMeshKit.MatTrim, new Vector3(x1, h * 0.5f, (z0 + z1) * 0.5f), new Vector3(th, h, z1 - z0));
+            }
+        }
+
+        private static void BuildGable(GreyboxMeshKit mk, RectF q, float baseY)
+        {
+            float qW = q.W, qD = q.D; var qc = q.Center;
+            bool ridgeX = qW >= qD;
+            float span = ridgeX ? qD : qW, length = (ridgeX ? qW : qD) + 0.5f;
             float rise = span * 0.3f, half = span * 0.5f + 0.25f;
             float slope = Mathf.Sqrt(half * half + rise * rise);
             float ang = Mathf.Atan2(rise, half) * Mathf.Rad2Deg;
+            var o = new Vector3(qc.x, 0f, qc.y);
             for (int side = -1; side <= 1; side += 2)
             {
                 Quaternion rot; Vector3 c;
                 // Each slope's outer (eave) edge is low and its inner edge meets the ridge.
                 if (ridgeX) { rot = Quaternion.Euler(side * ang, 0f, 0f); c = new Vector3(0f, baseY + rise * 0.5f, side * half * 0.5f); }
                 else { rot = Quaternion.Euler(0f, 0f, -side * ang); c = new Vector3(side * half * 0.5f, baseY + rise * 0.5f, 0f); }
-                mk.Box(GreyboxMeshKit.MatRoof, c, ridgeX ? new Vector3(length, 0.15f, slope) : new Vector3(slope, 0.15f, length), rot);
+                mk.Box(GreyboxMeshKit.MatRoof, c + o, ridgeX ? new Vector3(length, 0.15f, slope) : new Vector3(slope, 0.15f, length), rot);
             }
             // Gable ends.
-            float e = (ridgeX ? p.W : p.D) * 0.5f;
+            float e = (ridgeX ? qW : qD) * 0.5f;
             float s2 = span * 0.5f;
             for (int end = -1; end <= 1; end += 2)
             {
-                if (ridgeX) mk.Triangle(GreyboxMeshKit.MatWall, new Vector3(end * e, baseY, -s2), new Vector3(end * e, baseY, s2), new Vector3(end * e, baseY + rise, 0f));
-                else mk.Triangle(GreyboxMeshKit.MatWall, new Vector3(-s2, baseY, end * e), new Vector3(s2, baseY, end * e), new Vector3(0f, baseY + rise, end * e));
+                if (ridgeX) mk.Triangle(GreyboxMeshKit.MatWall, o + new Vector3(end * e, baseY, -s2), o + new Vector3(end * e, baseY, s2), o + new Vector3(end * e, baseY + rise, 0f));
+                else mk.Triangle(GreyboxMeshKit.MatWall, o + new Vector3(-s2, baseY, end * e), o + new Vector3(s2, baseY, end * e), o + new Vector3(0f, baseY + rise, end * e));
             }
         }
 
@@ -211,7 +346,8 @@ namespace DeadAlive.World
             var all = new List<Renderer>(root.GetComponentsInChildren<Renderer>(true));
             var shellKit = new GreyboxMeshKit();
             float h = p.floors * p.floorHeight + kit.slabThickness;
-            shellKit.Box(GreyboxMeshKit.MatWall, new Vector3(0f, h * 0.5f, 0f), new Vector3(p.W, h, p.D), false);
+            foreach (var q in Parts(p))
+                shellKit.Box(GreyboxMeshKit.MatWall, new Vector3(q.Center.x, h * 0.5f, q.Center.y), new Vector3(q.W, h, q.D), false);
             var shellMesh = shellKit.BuildMesh(GreyboxMeshKit.MatWall, "Shell");
             gb.Meshes.Add(shellMesh);
             var shell = new GameObject("LOD_Shell") { layer = layer };

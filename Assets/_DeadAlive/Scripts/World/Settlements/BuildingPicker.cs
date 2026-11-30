@@ -40,7 +40,7 @@ namespace DeadAlive.World
                     if (a == null || string.IsNullOrEmpty(a.id)) continue;
                     _candidates.Add(new Candidate
                     {
-                        choice = new BuildingChoice { id = a.id, kind = LotKind.Generated, footprint = new Vector2(a.widthRange.y, a.depthRange.y), zombieWeight = a.zombieWeight },
+                        choice = new BuildingChoice { id = a.id, kind = LotKind.Generated, footprint = a.MaxFootprint, zombieWeight = a.zombieWeight },
                         zones = a.zones, weight = a.spawnWeight
                     });
                 }
@@ -66,6 +66,7 @@ namespace DeadAlive.World
             return false;
         }
 
+        /// <summary>Exact lookup by id (required sets); ignores zones and weights.</summary>
         public bool TryGet(string id, out BuildingChoice choice)
         {
             foreach (var c in _candidates) if (c.choice.id == id) { choice = c.choice; return true; }

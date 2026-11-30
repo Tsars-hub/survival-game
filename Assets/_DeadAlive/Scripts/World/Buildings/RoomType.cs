@@ -17,6 +17,8 @@ namespace DeadAlive.World
     {
         public string id;
         public FurnitureRule[] furniture;
+        [Tooltip("Vault/armory/back room: entered through a security door that always spawns locked (M3 keys/lockpicks).")]
+        public bool locked;
         [Tooltip("Floor tint for readability in greybox.")] public Color floorColor = new Color(0.45f, 0.4f, 0.35f);
     }
 }

@@ -25,6 +25,8 @@ namespace DeadAlive.World
         [Header("Openings")]
         [Tooltip("Door prefab (Door component). Origin at the bottom centre of a 1 m wide, 2.1 m high opening; local X runs along the wall.")]
         public GameObject door;
+        [Tooltip("Security door for locked rooms (Door with 100 % locked chance). Falls back to the normal door.")]
+        public GameObject lockedDoor;
         public float doorWidth = 1.0f;
         public float doorHeight = 2.1f;
         [Range(0f, 1f)] public float interiorDoorChance = 0.75f;

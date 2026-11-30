@@ -21,8 +21,11 @@ namespace DeadAlive.World
     {
         public int index, floor;
         public RectF rect;
-        public RoomType type;     // null = hallway/landing (no furniture)
+        public RoomType type;     // null = hallway/landing/corridor (no furniture)
         public bool stair;
+        public bool corridor;     // A13 corridor / connector
+        public bool shaft;        // A13 non-functional elevator shaft (no doors)
+        public bool Locked => type != null && type.locked;
     }
 
     public class PlannedWall
@@ -63,49 +66,81 @@ namespace DeadAlive.World
         public readonly List<PlannedFurniture> furniture = new List<PlannedFurniture>();
         /// <summary>Room pairs joined by a door or doorway (same floor), plus stair links between floors.</summary>
         public readonly List<Vector2Int> links = new List<Vector2Int>();
+        /// <summary>Footprint parts: [0] = main block (front), then wings. Union = building outline.</summary>
+        public readonly List<RectF> parts = new List<RectF>();
+        public LayoutStyle layout;
+        public bool trusses, porch, balconies, fireEscape, fence;
+        public ZombieOutfit outfit;
         public RectF Footprint => new RectF(-W * 0.5f, -D * 0.5f, W * 0.5f, D * 0.5f);
+        public RectF Main => parts.Count > 0 ? parts[0] : Footprint;
         public float FloorY(int floor) => floor * floorHeight + slabTop;
         public float StairDepth => stair.D;
+        public int ExteriorExitCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var w in walls) if (w.exterior && w.floor == 0) foreach (var o in w.openings) if (o.kind != OpeningKind.Window) n++;
+                return n;
+            }
+        }
     }
 
     /// <summary>
-    /// Plans buildings from <see cref="BuildingArchetype"/>s: weighted recursive room split, switch-back stairwell,
-    /// walls from room adjacency, a door spanning tree from the entrance, windows and wall-aligned furnishing.
+    /// Plans buildings from <see cref="BuildingArchetype"/>s: weighted recursive room split (or double-loaded
+    /// corridors with repeated modules), wings (L/T/U), switch-back stairwell, walls from room adjacency, a door
+    /// spanning tree from the entrance, windows and wall-aligned furnishing.
     /// Pure and deterministic from (archetype, seed) – safe for tests and worker threads.
     /// </summary>
     public static class FloorPlanner
     {
         public const float StairWidth = 3.2f, StairDepthDefault = 6.8f, Landing = 1.2f, MinRoomDim = 2.2f;
+        public const float CorridorWidth = 2.2f, ShaftSize = 2.6f;
 
         public static BuildingPlan Plan(BuildingArchetype a, uint seed, BuildingKit kit)
         {
             var rng = new DeterministicRandom(StableHash.Combine(seed, 0xB01D1u));
             float doorW = kit != null ? kit.doorWidth : 1f, doorH = kit != null ? kit.doorHeight : 2.1f;
+            float mainW = Snap(rng.Range(a.widthRange.x, a.widthRange.y));
+            float mainD = Snap(rng.Range(a.depthRange.x, a.depthRange.y));
             var p = new BuildingPlan
             {
                 archetypeId = a.id, seed = seed,
-                W = Snap(rng.Range(a.widthRange.x, a.widthRange.y)),
-                D = Snap(rng.Range(a.depthRange.x, a.depthRange.y)),
+                W = mainW, D = mainD,
                 floorHeight = a.floorHeight, slabTop = kit != null ? kit.slabThickness : 0.2f,
                 floors = rng.Range(a.floors.x, a.floors.y + 1),
                 roof = a.roof, parapet = a.parapet,
-                wallColor = a.wallColors != null && a.wallColors.Length > 0 ? a.wallColors[rng.Range(0, a.wallColors.Length)] : Color.gray
+                wallColor = a.wallColors != null && a.wallColors.Length > 0 ? a.wallColors[rng.Range(0, a.wallColors.Length)] : Color.gray,
+                layout = a.layout, trusses = a.trusses, porch = a.porch, balconies = a.balconies, fireEscape = a.fireEscape, fence = a.fence,
+                outfit = a.outfit
             };
-            var fp = p.Footprint;
+            BuildParts(p, a, ref rng);
+            var m = p.Main;
 
-            // Stairwell (back-left corner) for multi-storey buildings.
+            // Stairwell for multi-storey buildings: back-left corner (rooms) or the corridor's left end (corridor).
             if (p.floors > 1)
             {
-                if (p.W < StairWidth + MinRoomDim * 2f || p.D < StairDepthDefault) p.floors = 1;
+                if (m.W < StairWidth + MinRoomDim * 2f || m.D < StairDepthDefault) p.floors = 1;
+                else if (a.layout == LayoutStyle.Corridor)
+                {
+                    float cz = CorridorCenter(m);
+                    float z0 = Mathf.Max(m.z0, cz - StairDepthDefault * 0.5f), z1 = Mathf.Min(m.z1, z0 + StairDepthDefault);
+                    p.hasStair = true;
+                    p.stair = new RectF(m.x0, z0, m.x0 + StairWidth, z1);
+                }
                 else
                 {
-                    float depth = p.D - StairDepthDefault < 2.4f ? p.D : StairDepthDefault;
+                    float depth = m.D - StairDepthDefault < 2.4f ? m.D : StairDepthDefault;
                     p.hasStair = true;
-                    p.stair = new RectF(fp.x0, fp.z0, fp.x0 + StairWidth, fp.z0 + depth);
+                    p.stair = new RectF(m.x0, m.z0, m.x0 + StairWidth, m.z0 + depth);
                 }
             }
 
-            for (int f = 0; f < p.floors; f++) PlanFloor(p, a, f, ref rng);
+            for (int f = 0; f < p.floors; f++)
+            {
+                if (a.layout == LayoutStyle.Corridor) PlanCorridorFloor(p, a, f);
+                else PlanFloor(p, a, f, ref rng);
+            }
             BuildWalls(p);
             PlaceDoors(p, a, doorW, doorH, kit, ref rng);
             PlaceWindows(p, a, ref rng);
@@ -114,6 +149,37 @@ namespace DeadAlive.World
         }
 
         private static float Snap(float v) => Mathf.Round(v * 10f) / 10f;
+
+        #region Parts
+        /// <summary>Main block at the front (+Z); wings extend behind it. The bounding box is centred on the origin.</summary>
+        private static void BuildParts(BuildingPlan p, BuildingArchetype a, ref DeterministicRandom rng)
+        {
+            if (a.shape == FootprintShape.Rect) { p.parts.Add(p.Footprint); return; }
+            float mainD = p.D;
+            float wingD = Snap(rng.Range(a.wingDepthRange.x, a.wingDepthRange.y));
+            float minWing = a.layout == LayoutStyle.Corridor ? CorridorWidth + MinRoomDim * 2f + 0.4f : MinRoomDim * 2f + 0.2f;
+            float ww = Snap(Mathf.Clamp(p.W * a.wingWidthFraction, minWing, p.W * (a.shape == FootprintShape.U ? 0.45f : 0.7f)));
+            p.D = mainD + wingD;
+            var fp = p.Footprint;
+            var main = new RectF(fp.x0, fp.z1 - mainD, fp.x1, fp.z1);
+            p.parts.Add(main);
+            switch (a.shape)
+            {
+                case FootprintShape.L: p.parts.Add(new RectF(fp.x0, fp.z0, fp.x0 + ww, main.z0)); break;
+                case FootprintShape.T: p.parts.Add(new RectF(Snap(-ww * 0.5f), fp.z0, Snap(-ww * 0.5f) + ww, main.z0)); break;
+                default:
+                    p.parts.Add(new RectF(fp.x0, fp.z0, fp.x0 + ww, main.z0));
+                    p.parts.Add(new RectF(fp.x1 - ww, fp.z0, fp.x1, main.z0));
+                    break;
+            }
+        }
+
+        private static float CorridorCenter(RectF m)
+        {
+            // Double-loaded when deep enough, otherwise single-loaded along the back wall.
+            return m.D >= CorridorWidth + MinRoomDim * 2f + 0.4f ? Snap(m.z0 + m.D * 0.5f) : m.z0 + CorridorWidth * 0.5f;
+        }
+        #endregion
 
         #region Rooms
         private static List<RoomSpec> SpecsFor(BuildingArchetype a, int floor)
@@ -133,20 +199,47 @@ namespace DeadAlive.World
 
         private static void PlanFloor(BuildingPlan p, BuildingArchetype a, int f, ref DeterministicRandom rng)
         {
-            var fp = p.Footprint;
+            var m = p.Main;
             var specs = SpecsFor(a, f);
-            var areas = new List<RectF>();
+            RectF mainArea;
             if (p.hasStair)
             {
                 p.rooms.Add(new PlannedRoom { index = p.rooms.Count, floor = f, rect = p.stair, stair = true });
-                areas.Add(new RectF(p.stair.x1, fp.z0, fp.x1, fp.z1));
-                if (p.stair.z1 < fp.z1 - 0.01f)
-                    p.rooms.Add(new PlannedRoom { index = p.rooms.Count, floor = f, rect = new RectF(fp.x0, p.stair.z1, p.stair.x1, fp.z1) });
+                mainArea = new RectF(p.stair.x1, m.z0, m.x1, m.z1);
+                if (p.stair.z1 < m.z1 - 0.01f)
+                    p.rooms.Add(new PlannedRoom { index = p.rooms.Count, floor = f, rect = new RectF(m.x0, p.stair.z1, p.stair.x1, m.z1) });
             }
-            else areas.Add(fp);
+            else mainArea = m;
 
             if (specs.Count == 0) specs.Add(new RoomSpec { weight = 1f });
-            Partition(p, f, areas[0], specs, ref rng);
+            if (p.parts.Count == 1) { Partition(p, f, mainArea, specs, ref rng); return; }
+
+            // Wings: distribute specs over areas by area share (largest specs first, main block keeps the first one).
+            var areas = new List<RectF> { mainArea };
+            for (int i = 1; i < p.parts.Count; i++) areas.Add(p.parts[i]);
+            var groups = new List<RoomSpec>[areas.Count];
+            var load = new float[areas.Count];
+            float totalArea = 0f; foreach (var r in areas) totalArea += r.Area;
+            float totalW = 0f; foreach (var s in specs) totalW += W(s);
+            for (int i = 0; i < areas.Count; i++) groups[i] = new List<RoomSpec>();
+            var sorted = new List<RoomSpec>(specs);
+            sorted.Sort((x, y) => W(y).CompareTo(W(x)));
+            for (int k = 0; k < sorted.Count; k++)
+            {
+                int best = 0; float bestDeficit = float.MinValue;
+                for (int i = 0; i < areas.Count; i++)
+                {
+                    float deficit = areas[i].Area / totalArea * totalW - load[i];
+                    if (k == 0) { best = 0; break; }
+                    if (deficit > bestDeficit) { bestDeficit = deficit; best = i; }
+                }
+                groups[best].Add(sorted[k]); load[best] += W(sorted[k]);
+            }
+            for (int i = 0; i < areas.Count; i++)
+            {
+                if (groups[i].Count == 0) groups[i].Add(sorted[sorted.Count - 1]); // duplicate the smallest room type
+                Partition(p, f, areas[i], groups[i], ref rng);
+            }
         }
 
         /// <summary>Recursive weighted split: groups specs into two halves of similar weight and splits the rect proportionally.</summary>
@@ -188,22 +281,131 @@ namespace DeadAlive.World
 
         private static float W(RoomSpec s) => s.weight > 0f ? s.weight : Mathf.Max(1f, s.minArea);
 
-        private static void AddRoom(BuildingPlan p, int f, RectF r, RoomType t) =>
-            p.rooms.Add(new PlannedRoom { index = p.rooms.Count, floor = f, rect = r, type = t });
+        private static PlannedRoom AddRoom(BuildingPlan p, int f, RectF r, RoomType t, bool corridor = false, bool shaft = false)
+        {
+            var room = new PlannedRoom { index = p.rooms.Count, floor = f, rect = r, type = t, corridor = corridor, shaft = shaft };
+            p.rooms.Add(room);
+            return room;
+        }
+        #endregion
+
+        #region Corridor layout
+        /// <summary>
+        /// Double-loaded corridor along the main block (stairwell at its left end, elevator shaft from 5 floors),
+        /// repeated room modules on both sides; wings get their own corridor joined through a connector hall.
+        /// Floor-specific program rooms take front modules from the centre outwards (the first one – usually the
+        /// lobby – spans two modules on the ground floor); all other modules use the archetype's module room.
+        /// </summary>
+        private static void PlanCorridorFloor(BuildingPlan p, BuildingArchetype a, int f)
+        {
+            var m = p.Main;
+            float cz = CorridorCenter(m);
+            float c0 = cz - CorridorWidth * 0.5f, c1 = cz + CorridorWidth * 0.5f;
+            bool doubleLoaded = c0 - m.z0 >= MinRoomDim - 0.01f;
+            float xStart = m.x0;
+            if (p.hasStair)
+            {
+                AddRoom(p, f, p.stair, null).stair = true;
+                if (p.stair.z1 < m.z1 - 0.01f) AddRoom(p, f, new RectF(m.x0, p.stair.z1, p.stair.x1, m.z1), null);
+                if (p.stair.z0 > m.z0 + 0.01f) AddRoom(p, f, new RectF(m.x0, m.z0, p.stair.x1, p.stair.z0), null);
+                xStart = p.stair.x1;
+            }
+            if (!doubleLoaded) c0 = m.z0;
+            AddRoom(p, f, new RectF(xStart, c0, m.x1, c1), null, corridor: true);
+
+            var specs = SpecsFor(a, f);
+            specs.Sort((x, y) => W(y).CompareTo(W(x)));
+            RoomType filler = a.moduleRoom != null ? a.moduleRoom : specs.Count > 0 ? specs[specs.Count - 1].type : null;
+
+            // Front modules (program rooms from the centre outwards).
+            var front = Modules(xStart, m.x1, a.moduleWidth);
+            var frontTypes = new RoomType[front.Count];
+            var merged = new bool[front.Count];
+            int centre = front.Count / 2;
+            var order = new List<int>();
+            for (int k = 0; k < front.Count; k++) { int i = centre + ((k % 2 == 0) ? k / 2 : -(k / 2 + 1)); if (i >= 0 && i < front.Count) order.Add(i); }
+            int si = 0;
+            foreach (int i in order)
+            {
+                if (si >= specs.Count) break;
+                if (frontTypes[i] != null || merged[i]) continue;
+                frontTypes[i] = specs[si].type;
+                if (si == 0 && f == 0 && front.Count >= 4 && i + 1 < front.Count) merged[i + 1] = true; // wide lobby
+                si++;
+            }
+            for (int i = 0; i < front.Count; i++)
+            {
+                if (merged[i]) continue;
+                float x1 = i + 1 < front.Count && merged[i + 1] ? front[i + 1].y : front[i].y;
+                AddRoom(p, f, new RectF(front[i].x, c1, x1, m.z1), frontTypes[i] ?? filler);
+            }
+
+            if (doubleLoaded)
+            {
+                // Back side: optional elevator shaft next to the stair, connector halls to wing corridors, modules between.
+                var reserved = new List<Vector2>();
+                float xb = xStart;
+                if (p.floors >= 5) { AddRoom(p, f, new RectF(xb, m.z0, xb + ShaftSize, c0), null, shaft: true); xb += ShaftSize; }
+                for (int w = 1; w < p.parts.Count; w++)
+                {
+                    float wx = p.parts[w].Center.x;
+                    float h0 = Mathf.Max(xb, wx - CorridorWidth * 0.5f), h1 = Mathf.Min(m.x1, wx + CorridorWidth * 0.5f);
+                    if (h1 - h0 < CorridorWidth - 0.01f) continue;
+                    reserved.Add(new Vector2(h0, h1));
+                    AddRoom(p, f, new RectF(h0, m.z0, h1, c0), null, corridor: true);
+                }
+                reserved.Sort((u, v) => u.x.CompareTo(v.x));
+                float cursor = xb;
+                foreach (var r in reserved) { foreach (var mod in Modules(cursor, r.x, a.moduleWidth)) AddRoom(p, f, new RectF(mod.x, m.z0, mod.y, c0), BackType(specs, ref si, filler)); cursor = r.y; }
+                foreach (var mod in Modules(cursor, m.x1, a.moduleWidth)) AddRoom(p, f, new RectF(mod.x, m.z0, mod.y, c0), BackType(specs, ref si, filler));
+            }
+
+            // Wings: corridor along Z through the wing centre with modules on both sides.
+            for (int w = 1; w < p.parts.Count; w++)
+            {
+                var r = p.parts[w];
+                float wx = r.Center.x, w0 = Snap(wx - CorridorWidth * 0.5f), w1 = w0 + CorridorWidth;
+                AddRoom(p, f, new RectF(w0, r.z0, w1, r.z1), null, corridor: true);
+                foreach (var mod in Modules(r.z0, r.z1, a.moduleWidth))
+                {
+                    if (w0 - r.x0 >= MinRoomDim) AddRoom(p, f, new RectF(r.x0, mod.x, w0, mod.y), filler);
+                    if (r.x1 - w1 >= MinRoomDim) AddRoom(p, f, new RectF(w1, mod.x, r.x1, mod.y), filler);
+                }
+            }
+        }
+
+        private static RoomType BackType(List<RoomSpec> specs, ref int si, RoomType filler) => si < specs.Count ? specs[si++].type : filler;
+
+        /// <summary>Splits [from, to] into equal modules close to <paramref name="width"/> (snapped, at least MinRoomDim).</summary>
+        private static List<Vector2> Modules(float from, float to, float width)
+        {
+            var list = new List<Vector2>();
+            float len = to - from;
+            if (len < MinRoomDim - 0.01f) return list;
+            int n = Mathf.Max(1, Mathf.FloorToInt(len / Mathf.Max(MinRoomDim, width)));
+            float x = from;
+            for (int i = 0; i < n; i++)
+            {
+                float x1 = i == n - 1 ? to : Snap(from + len * (i + 1) / n);
+                list.Add(new Vector2(x, x1));
+                x = x1;
+            }
+            return list;
+        }
         #endregion
 
         #region Walls
         private static void BuildWalls(BuildingPlan p)
         {
-            var fp = p.Footprint;
             const float eps = 0.01f;
+            // Exterior walls: room edges not covered by another room on the same floor (works for wings).
             foreach (var r in p.rooms)
             {
                 var q = r.rect;
-                if (Mathf.Abs(q.z0 - fp.z0) < eps) AddWall(p, r.floor, new Vector2(q.x0, q.z0), new Vector2(q.x1, q.z0), true, r.index, -1);
-                if (Mathf.Abs(q.z1 - fp.z1) < eps) AddWall(p, r.floor, new Vector2(q.x0, q.z1), new Vector2(q.x1, q.z1), true, r.index, -1);
-                if (Mathf.Abs(q.x0 - fp.x0) < eps) AddWall(p, r.floor, new Vector2(q.x0, q.z0), new Vector2(q.x0, q.z1), true, r.index, -1);
-                if (Mathf.Abs(q.x1 - fp.x1) < eps) AddWall(p, r.floor, new Vector2(q.x1, q.z0), new Vector2(q.x1, q.z1), true, r.index, -1);
+                AddUncovered(p, r, new Vector2(q.x0, q.z0), new Vector2(q.x1, q.z0), true, o => Mathf.Abs(o.z1 - q.z0) < eps, o => new Vector2(o.x0, o.x1));
+                AddUncovered(p, r, new Vector2(q.x0, q.z1), new Vector2(q.x1, q.z1), true, o => Mathf.Abs(o.z0 - q.z1) < eps, o => new Vector2(o.x0, o.x1));
+                AddUncovered(p, r, new Vector2(q.x0, q.z0), new Vector2(q.x0, q.z1), false, o => Mathf.Abs(o.x1 - q.x0) < eps, o => new Vector2(o.z0, o.z1));
+                AddUncovered(p, r, new Vector2(q.x1, q.z0), new Vector2(q.x1, q.z1), false, o => Mathf.Abs(o.x0 - q.x1) < eps, o => new Vector2(o.z0, o.z1));
             }
             for (int i = 0; i < p.rooms.Count; i++)
                 for (int j = i + 1; j < p.rooms.Count; j++)
@@ -226,6 +428,36 @@ namespace DeadAlive.World
                 }
         }
 
+        /// <summary>Adds exterior wall pieces for the parts of edge a→b that no neighbouring room covers.</summary>
+        private static void AddUncovered(BuildingPlan p, PlannedRoom r, Vector2 a, Vector2 b, bool alongX,
+            System.Func<RectF, bool> touches, System.Func<RectF, Vector2> span)
+        {
+            float lo = alongX ? a.x : a.y, hi = alongX ? b.x : b.y;
+            var covered = new List<Vector2>();
+            foreach (var o in p.rooms)
+            {
+                if (o == r || o.floor != r.floor || !touches(o.rect)) continue;
+                var s = span(o.rect);
+                float c0 = Mathf.Max(lo, s.x), c1 = Mathf.Min(hi, s.y);
+                if (c1 - c0 > 0.01f) covered.Add(new Vector2(c0, c1));
+            }
+            covered.Sort((u, v) => u.x.CompareTo(v.x));
+            float cursor = lo;
+            foreach (var c in covered)
+            {
+                if (c.x - cursor > 0.3f) Emit(cursor, c.x);
+                cursor = Mathf.Max(cursor, c.y);
+            }
+            if (hi - cursor > 0.3f) Emit(cursor, hi);
+
+            void Emit(float s0, float s1)
+            {
+                var pa = alongX ? new Vector2(s0, a.y) : new Vector2(a.x, s0);
+                var pb = alongX ? new Vector2(s1, a.y) : new Vector2(a.x, s1);
+                AddWall(p, r.floor, pa, pb, true, r.index, -1);
+            }
+        }
+
         private static void AddWall(BuildingPlan p, int floor, Vector2 a, Vector2 b, bool exterior, int ra, int rb) =>
             p.walls.Add(new PlannedWall { floor = floor, a = a, b = b, exterior = exterior, roomA = ra, roomB = rb });
         #endregion
@@ -243,11 +475,11 @@ namespace DeadAlive.World
                 {
                     float best = -1f;
                     foreach (var r in p.rooms)
-                        if (r.floor == 0 && !r.stair && Mathf.Abs(r.rect.z1 - fp.z1) < 0.01f && r.rect.W > best) { best = r.rect.W; root = r.index; }
+                        if (r.floor == 0 && !r.stair && !r.shaft && !r.Locked && Mathf.Abs(r.rect.z1 - fp.z1) < 0.01f && r.rect.W > best) { best = r.rect.W; root = r.index; }
                     p.entryRoom = root;
                 }
                 else foreach (var r in p.rooms) if (r.floor == f && r.stair) root = r.index;
-                if (root < 0) foreach (var r in p.rooms) if (r.floor == f) { root = r.index; break; }
+                if (root < 0) foreach (var r in p.rooms) if (r.floor == f && !r.shaft) { root = r.index; break; }
 
                 // Stair door at this floor's landing end, on a wall shared with a non-stair room.
                 if (p.hasStair) PlaceStairDoor(p, f, doorW, doorH);
@@ -257,42 +489,34 @@ namespace DeadAlive.World
                 if (IsStair(p, root))
                     foreach (var w in p.walls)
                         if (w.floor == f && !w.exterior && w.openings.Count > 0 && (w.roomA == root || w.roomB == root)) visited.Add(w.roomA == root ? w.roomB : w.roomA);
-                var queue = new Queue<int>(visited);
-                while (queue.Count > 0)
-                {
-                    int r = queue.Dequeue();
-                    foreach (var w in p.walls)
-                    {
-                        if (w.floor != f || w.exterior || (w.roomA != r && w.roomB != r)) continue;
-                        int o = w.roomA == r ? w.roomB : w.roomA;
-                        if (visited.Contains(o) || IsStair(p, o) || IsStair(p, r)) continue;
-                        if (w.Length < doorW + 0.6f) continue;
-                        bool leaf = rng.Chance(interiorChance);
-                        AddOpening(w, w.Length * 0.5f + rng.Range(-0.2f, 0.2f) * (w.Length - doorW - 0.6f), doorW, doorH, 0f, leaf ? OpeningKind.Door : OpeningKind.Gap);
-                        p.links.Add(new Vector2Int(r, o));
-                        visited.Add(o);
-                        queue.Enqueue(o);
-                    }
-                }
+                // Corridor buildings: first connect everything through corridors (rooms open onto the corridor),
+                // then the normal pass handles anything left over.
+                bool hasCorridor = false;
+                foreach (var r in p.rooms) if (r.floor == f && r.corridor) { hasCorridor = true; break; }
+                if (hasCorridor) SpanningTree(p, f, visited, doorW, doorH, interiorChance, true, ref rng);
+                SpanningTree(p, f, visited, doorW, doorH, interiorChance, false, ref rng);
+
                 // Fallback for rooms that could not be reached through long-enough walls.
                 foreach (var room in p.rooms)
                 {
-                    if (room.floor != f || visited.Contains(room.index) || room.stair) continue;
+                    if (room.floor != f || visited.Contains(room.index) || room.stair || room.shaft) continue;
                     PlannedWall bestWall = null;
                     foreach (var w in p.walls)
                         if (w.floor == f && !w.exterior && (w.roomA == room.index || w.roomB == room.index) && (bestWall == null || w.Length > bestWall.Length)
-                            && visited.Contains(w.roomA == room.index ? w.roomB : w.roomA)) bestWall = w;
+                            && visited.Contains(w.roomA == room.index ? w.roomB : w.roomA) && !IsShaft(p, w.roomA) && !IsShaft(p, w.roomB)) bestWall = w;
                     if (bestWall != null && bestWall.Length >= 0.9f)
                     {
-                        AddOpening(bestWall, bestWall.Length * 0.5f, Mathf.Min(doorW, bestWall.Length - 0.1f), doorH, 0f, OpeningKind.Gap);
+                        bool locked = p.rooms[bestWall.roomA].Locked || p.rooms[bestWall.roomB].Locked;
+                        AddOpening(bestWall, bestWall.Length * 0.5f, Mathf.Min(doorW, bestWall.Length - 0.1f), doorH, 0f, locked ? OpeningKind.Door : OpeningKind.Gap);
                         p.links.Add(new Vector2Int(bestWall.roomA, bestWall.roomB));
                         visited.Add(room.index);
                     }
                 }
-                // A few extra doorways create loops.
+                // A few extra doorways create loops (never into locked rooms or shafts).
                 foreach (var w in p.walls)
                 {
                     if (w.floor != f || w.exterior || w.openings.Count > 0 || IsStair(p, w.roomA) || IsStair(p, w.roomB)) continue;
+                    if (IsShaft(p, w.roomA) || IsShaft(p, w.roomB) || p.rooms[w.roomA].Locked || p.rooms[w.roomB].Locked) continue;
                     if (w.Length < doorW + 0.8f || !rng.Chance(0.15f)) continue;
                     AddOpening(w, w.Length * 0.5f, doorW, doorH, 0f, OpeningKind.Gap);
                     p.links.Add(new Vector2Int(w.roomA, w.roomB));
@@ -315,8 +539,21 @@ namespace DeadAlive.World
                     if (a.wideFrontDoor && len >= 4.4f)
                     {
                         float gw = Mathf.Min(3.6f, len - 1.6f);
-                        AddOpening(front, len * 0.5f, gw, Mathf.Min(3.0f, p.floorHeight - 0.4f), 0f, OpeningKind.Gap);
-                        if (len >= gw + doorW + 2.2f) AddOpening(front, len * 0.5f + gw * 0.5f + 0.6f + doorW * 0.5f, doorW, doorH, 0f, OpeningKind.Door);
+                        float gh = Mathf.Min(3.0f, p.floorHeight - 0.4f);
+                        int bays = a.wideDoorCount <= 1 ? 1 : Mathf.Clamp(Mathf.FloorToInt((len - 1.2f) / (gw + 1.0f)), 1, a.wideDoorCount);
+                        if (bays == 1)
+                        {
+                            AddOpening(front, len * 0.5f, gw, gh, 0f, OpeningKind.Gap);
+                            if (len >= gw + doorW + 2.2f) AddOpening(front, len * 0.5f + gw * 0.5f + 0.6f + doorW * 0.5f, doorW, doorH, 0f, OpeningKind.Door);
+                        }
+                        else
+                        {
+                            // Service bays evenly spaced; a pedestrian door at the far right if it fits.
+                            float pitch = len / (bays + 0.5f);
+                            for (int b = 0; b < bays; b++) AddOpening(front, pitch * (b + 0.5f), gw, gh, 0f, OpeningKind.Gap);
+                            float doorAt = pitch * (bays - 0.5f) + gw * 0.5f + 0.6f + doorW * 0.5f;
+                            if (doorAt + doorW * 0.5f + 0.3f < len) AddOpening(front, doorAt, doorW, doorH, 0f, OpeningKind.Door);
+                        }
                     }
                     else AddOpening(front, Mathf.Clamp(len * 0.5f + rng.Range(-0.15f, 0.15f) * len, doorW * 0.5f + 0.5f, len - doorW * 0.5f - 0.5f), doorW, doorH, 0f, OpeningKind.Door);
                 }
@@ -325,12 +562,61 @@ namespace DeadAlive.World
             {
                 foreach (var r in p.rooms)
                 {
-                    if (r.floor != 0 || r.stair || r.index == p.entryRoom) continue;
-                    var back = LongestExterior(p, r.index, w => Mathf.Abs(w.a.y - fp.z0) < 0.01f && w.AlongX && w.Length >= doorW + 1.2f);
+                    if (r.floor != 0 || r.stair || r.shaft || r.Locked || r.index == p.entryRoom) continue;
+                    var room = r;
+                    var back = LongestExterior(p, r.index, w => Mathf.Abs(w.a.y - room.rect.z0) < 0.01f && w.AlongX && w.Length >= doorW + 1.2f);
                     if (back == null) continue;
                     AddOpening(back, back.Length * 0.5f, doorW, doorH, 0f, OpeningKind.Door);
                     break;
                 }
+            }
+            if (a.layout == LayoutStyle.Corridor) CorridorExits(p, doorW, doorH);
+        }
+
+        private static void SpanningTree(BuildingPlan p, int f, HashSet<int> visited, float doorW, float doorH, float interiorChance, bool corridorOnly, ref DeterministicRandom rng)
+        {
+            var queue = new Queue<int>();
+            var start = new List<int>(visited);
+            // Corridor pass: expand corridors first so rooms open onto them (stable order otherwise).
+            if (corridorOnly)
+            {
+                var corr = start.FindAll(i => p.rooms[i].corridor);
+                var rest = start.FindAll(i => !p.rooms[i].corridor);
+                start = corr; start.AddRange(rest);
+            }
+            foreach (int s in start) queue.Enqueue(s);
+            while (queue.Count > 0)
+            {
+                int r = queue.Dequeue();
+                foreach (var w in p.walls)
+                {
+                    if (w.floor != f || w.exterior || (w.roomA != r && w.roomB != r)) continue;
+                    int o = w.roomA == r ? w.roomB : w.roomA;
+                    if (visited.Contains(o) || IsStair(p, o) || IsStair(p, r) || IsShaft(p, o)) continue;
+                    if (corridorOnly && !p.rooms[r].corridor && !p.rooms[o].corridor) continue;
+                    if (w.Length < doorW + 0.6f) continue;
+                    bool leaf = rng.Chance(interiorChance) || p.rooms[o].Locked || p.rooms[r].Locked;
+                    AddOpening(w, w.Length * 0.5f + rng.Range(-0.2f, 0.2f) * (w.Length - doorW - 0.6f), doorW, doorH, 0f, leaf ? OpeningKind.Door : OpeningKind.Gap);
+                    p.links.Add(new Vector2Int(r, o));
+                    visited.Add(o);
+                    // Locked rooms are dead ends (vault, armory) – never route through them.
+                    if (!p.rooms[o].Locked) queue.Enqueue(o);
+                }
+            }
+        }
+
+        /// <summary>Corridor buildings get an exterior door at every ground-floor corridor end (≥ 2 exits).</summary>
+        private static void CorridorExits(BuildingPlan p, float doorW, float doorH)
+        {
+            foreach (var w in p.walls)
+            {
+                if (!w.exterior || w.floor != 0 || !p.rooms[w.roomA].corridor) continue;
+                var room = p.rooms[w.roomA];
+                bool isEnd = room.rect.W > room.rect.D ? !w.AlongX : w.AlongX; // short side of the corridor
+                if (!isEnd || w.Length < doorW + 0.3f) continue;
+                bool hasDoor = false;
+                foreach (var o in w.openings) if (o.kind != OpeningKind.Window) hasDoor = true;
+                if (!hasDoor) AddOpening(w, w.Length * 0.5f, doorW, doorH, 0f, OpeningKind.Door);
             }
         }
 
@@ -345,6 +631,7 @@ namespace DeadAlive.World
             {
                 if (w.floor != f || w.exterior || (w.roomA != stairRoom && w.roomB != stairRoom) || w.AlongX) continue;
                 if (Mathf.Abs(w.a.x - p.stair.x1) > 0.01f) continue;
+                if (IsShaft(p, w.roomA == stairRoom ? w.roomB : w.roomA)) continue;
                 if (zDoor < w.a.y + doorW * 0.5f + 0.1f || zDoor > w.b.y - doorW * 0.5f - 0.1f)
                 {
                     if (w.Length < doorW + 0.2f || zDoor < w.a.y || zDoor > w.b.y) continue;
@@ -357,7 +644,8 @@ namespace DeadAlive.World
             // Fallback: the longest stair-adjacent wall on x = stair.x1.
             PlannedWall best = null;
             foreach (var w in p.walls)
-                if (w.floor == f && !w.exterior && (w.roomA == stairRoom || w.roomB == stairRoom) && !w.AlongX && (best == null || w.Length > best.Length)) best = w;
+                if (w.floor == f && !w.exterior && (w.roomA == stairRoom || w.roomB == stairRoom) && !w.AlongX && !IsShaft(p, w.roomA == stairRoom ? w.roomB : w.roomA)
+                    && (best == null || w.Length > best.Length)) best = w;
             if (best != null && best.Length >= doorW + 0.2f)
             {
                 AddOpening(best, best.Length * 0.5f, doorW, doorH, 0f, OpeningKind.Gap);
@@ -366,6 +654,7 @@ namespace DeadAlive.World
         }
 
         private static bool IsStair(BuildingPlan p, int room) => room >= 0 && p.rooms[room].stair;
+        private static bool IsShaft(BuildingPlan p, int room) => room >= 0 && p.rooms[room].shaft;
 
         private static PlannedWall LongestExterior(BuildingPlan p, int room, System.Func<PlannedWall, bool> filter)
         {
@@ -384,15 +673,16 @@ namespace DeadAlive.World
         {
             foreach (var w in p.walls)
             {
-                if (!w.exterior || IsStair(p, w.roomA)) continue;
+                if (!w.exterior || IsStair(p, w.roomA) || IsShaft(p, w.roomA)) continue;
                 var room = p.rooms[w.roomA];
                 string rid = room.type != null ? room.type.id : "";
-                bool small = rid == "Bathroom" || rid == "Storage" || rid == "Utility" || rid == "Vault";
-                bool shop = rid == "ShopFloor" || rid == "Restaurant" || rid == "Lobby";
+                bool small = rid == "Bathroom" || rid == "Storage" || rid == "Utility" || rid == "Vault" || rid == "Armory" || rid == "Cell" || rid == "ColdRoom";
+                bool shop = rid == "ShopFloor" || rid == "Restaurant" || rid == "Lobby" || rid == "Showroom";
                 float width = shop && room.floor == 0 ? 2.4f : small ? 0.7f : 1.2f;
                 int n = Mathf.FloorToInt(w.Length * a.windowDensity / 10f);
                 if (small) n = Mathf.Min(n, 1);
-                if (n == 0 && w.Length > 2.6f && !small && rng.Chance(0.5f)) n = 1;
+                if (room.Locked) n = 0;
+                if (n == 0 && w.Length > 2.6f && !small && !room.Locked && rng.Chance(0.5f)) n = 1;
                 for (int i = 0; i < n; i++)
                 {
                     float off = (i + 0.5f) * w.Length / n;
@@ -412,7 +702,7 @@ namespace DeadAlive.World
             float t = kit.wallThickness * 0.5f + 0.05f;
             foreach (var room in p.rooms)
             {
-                if (room.type == null || room.type.furniture == null || room.stair) continue;
+                if (room.type == null || room.type.furniture == null || room.stair || room.shaft) continue;
                 var inner = room.rect.Inset(t);
                 var blocked = new List<RectF>();
                 // Door clearance zones (both sides of every doorway touching this room).
