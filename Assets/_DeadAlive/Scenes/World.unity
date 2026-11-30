@@ -135,6 +135,7 @@ GameObject:
   - component: {fileID: 57902218}
   - component: {fileID: 57902222}
   - component: {fileID: 57902223}
+  - component: {fileID: 57902224}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -179,6 +180,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 12289
   _buildBudgetMs: 4
+  _activationDistance: 650
+  _deactivationDistance: 850
+  _scanInterval: 0.5
 --- !u!114 &57902218
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -273,6 +277,24 @@ MonoBehaviour:
   _deckThickness: 0.8
   _railHeight: 1
   _pierSpacing: 18
+--- !u!114 &57902224
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57902215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e738dec5030ea8f488cd0719a5fdf522, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.VegetationScatterProvider
+  _generator: {fileID: 57902216}
+  _streamer: {fileID: 57902220}
+  _chunkSize: 64
+  _distanceScale: 1
+  _colliderRadius: 60
+  _colliderRefresh: 0.25
 --- !u!1 &135877815
 GameObject:
   m_ObjectHideFlags: 0
@@ -836,6 +858,7 @@ MonoBehaviour:
   _deactivationRadius: 360
   _minSpawnDistance: 30
   _spawnInterval: 0.35
+  _lotSpawnRadius: 140
   _recoveryPerGameDay: 0.25
   _maxAliveTotal: 60
 --- !u!114 &1263434926

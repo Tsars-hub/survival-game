@@ -172,6 +172,9 @@ namespace DeadAlive.EditorTools
             var roadMeshes = worldGo.AddComponent<RoadMeshBuilder>();
             PrefabSetup.Set(roadMeshes, "_generator", gen);
             PrefabSetup.Set(roadMeshes, "_streamer", streamer);
+            var vegetation = worldGo.AddComponent<VegetationScatterProvider>();
+            PrefabSetup.Set(vegetation, "_generator", gen);
+            PrefabSetup.Set(vegetation, "_streamer", streamer);
             PrefabSetup.Set(stamper, "_generator", gen);
             PrefabSetup.Set(stamper, "_navMeshLayers", (LayerMask)LayerMask.GetMask("Default", "Terrain", "Building"));
             PrefabSetup.Set(streamer, "_generator", gen);

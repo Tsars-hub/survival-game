@@ -47,6 +47,22 @@ namespace DeadAlive.World
             };
             _handle = sJob.Schedule(ar * ar, 128, hHandle);
 
+            bool rendering = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            if (rendering && s.grassPrefabs != null && s.grassPrefabs.Length >= 2 && _gen.Forest.IsCreated)
+            {
+                int dr = Mathf.Max(32, s.grassDetailResolution);
+                _grassGreen = new NativeArray<int>(dr * dr, Allocator.Persistent);
+                _grassDry = new NativeArray<int>(dr * dr, Allocator.Persistent);
+                var gJob = new GrassDetailJob
+                {
+                    Params = _gen.Params, Layout = _gen.Native, Forest = _gen.Forest, Heights = _heights, Alpha = _alpha,
+                    HeightRes = hr, AlphaRes = ar, DetailRes = dr, MaxPerCell = s.grassMaxPerCell, TileSize = s.tileSize,
+                    MaxHeight = s.maxHeight, Origin = new float2(o.x, o.y), Seed = (uint)(Coord.x * 92821 + Coord.y * 68917 + 1),
+                    Green = _grassGreen, Dry = _grassDry
+                };
+                _handle = gJob.Schedule(dr * dr, 256, _handle);
+            }
+
             if (s.HasSpecies && _gen.Forest.IsCreated)
             {
                 _blocked = BuildBlockedBoxes(o, s.tileSize);
@@ -65,6 +81,33 @@ namespace DeadAlive.World
 
         private NativeList<TreeOut> _trees;
         private NativeArray<float4> _blocked;
+        private NativeArray<int> _grassGreen, _grassDry;
+
+        private void ApplyGrass(TerrainData data)
+        {
+            if (!_grassGreen.IsCreated) return;
+            var s = _gen.Settings;
+            int dr = Mathf.Max(32, s.grassDetailResolution);
+            data.SetDetailResolution(dr, 32);
+            var protos = new DetailPrototype[2];
+            for (int p = 0; p < 2; p++)
+            {
+                protos[p] = new DetailPrototype
+                {
+                    prototype = s.grassPrefabs[p], usePrototypeMesh = true, useInstancing = true,
+                    renderMode = DetailRenderMode.VertexLit,
+                    minWidth = 0.8f, maxWidth = 1.4f, minHeight = 0.7f, maxHeight = 1.3f, noiseSpread = 0.3f,
+                    healthyColor = Color.white, dryColor = new Color(0.9f, 0.88f, 0.8f)
+                };
+            }
+            data.detailPrototypes = protos;
+            var green = new int[dr, dr];
+            var dry = new int[dr, dr];
+            for (int z = 0; z < dr; z++)
+                for (int x = 0; x < dr; x++) { green[z, x] = _grassGreen[z * dr + x]; dry[z, x] = _grassDry[z * dr + x]; }
+            data.SetDetailLayer(0, 0, 0, green);
+            data.SetDetailLayer(0, 0, 1, dry);
+        }
 
         /// <summary>Settlement bounds (+10 m) overlapping this tile; trees never grow inside settlements.</summary>
         private NativeArray<float4> BuildBlockedBoxes(Vector2 origin, float size)
@@ -114,6 +157,7 @@ namespace DeadAlive.World
             }
 
             PlaceTrees(data);
+            ApplyGrass(data);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = $"Terrain_{Coord.x}_{Coord.y}";
@@ -127,6 +171,8 @@ namespace DeadAlive.World
             Terrain.treeDistance = 900f;
             Terrain.treeBillboardDistance = 120f;
             Terrain.drawInstanced = true;
+            Terrain.detailObjectDistance = s.grassDistance;
+            Terrain.detailObjectDensity = 1f;
             Terrain.groupingID = 1;
             Terrain.allowAutoConnect = true;
             if (s.terrainMaterial != null) Terrain.materialTemplate = s.terrainMaterial;
@@ -216,6 +262,8 @@ public void Destroy()
             if (_heights.IsCreated) _heights.Dispose();
             if (_alpha.IsCreated) _alpha.Dispose();
             if (_trees.IsCreated) _trees.Dispose();
+            if (_grassGreen.IsCreated) _grassGreen.Dispose();
+            if (_grassDry.IsCreated) _grassDry.Dispose();
             if (_blocked.IsCreated) _blocked.Dispose();
         }
     }

@@ -86,6 +86,13 @@ namespace DeadAlive.World
             return best;
         }
 
+        /// <summary>Fills <paramref name="into"/> with the positions of all registered focus points.</summary>
+        public void GetFocusPositions(List<Vector3> into)
+        {
+            into.Clear();
+            foreach (var f in _focus) if (f.Transform != null) into.Add(f.Transform.position);
+        }
+
         public Vector3? NearestFocusPosition(Vector3 p)
         {
             float best = float.MaxValue; Vector3? pos = null;

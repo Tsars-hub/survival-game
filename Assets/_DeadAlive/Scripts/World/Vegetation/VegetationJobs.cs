@@ -38,6 +38,129 @@ namespace DeadAlive.World
     }
 
     /// <summary>
+    /// Grass detail density per detail cell (instance-count mode) for two prototypes (0 green, 1 dry):
+    /// from splat weights × biome grass density, thinned under dense canopy, excluded on roads/trails/lots/fields/water.
+    /// </summary>
+    [BurstCompile]
+    public struct GrassDetailJob : IJobParallelFor
+    {
+        [ReadOnly] public WorldGenParams Params;
+        [ReadOnly] public LayoutNative Layout;
+        [ReadOnly] public ForestNative Forest;
+        [ReadOnly] public NativeArray<float> Heights;
+        [ReadOnly] public NativeArray<float> Alpha;
+        public int HeightRes, AlphaRes, DetailRes, MaxPerCell;
+        public float TileSize, MaxHeight;
+        public float2 Origin;
+        public uint Seed;
+        [WriteOnly] public NativeArray<int> Green;
+        [WriteOnly] public NativeArray<int> Dry;
+
+        public void Execute(int i)
+        {
+            int x = i % DetailRes, z = i / DetailRes;
+            float lx = (x + 0.5f) * TileSize / DetailRes, lz = (z + 0.5f) * TileSize / DetailRes;
+            float wx = Origin.x + lx, wz = Origin.y + lz;
+            float h = TileSampling.Height(Heights, HeightRes, TileSize, MaxHeight, lx, lz);
+            var s = TerrainComposer.Surface(Layout, wx, wz, h);
+            if (s.asphalt > 0.15f || s.dirt > 0.3f || s.field > 0.3f || s.lot > 0.2f || s.trail || h < s.waterY + 0.3f) { Green[i] = 0; Dry[i] = 0; return; }
+
+            int ax = math.min(AlphaRes - 1, x * AlphaRes / DetailRes), az = math.min(AlphaRes - 1, z * AlphaRes / DetailRes);
+            int a = (az * AlphaRes + ax) * TerrainLayerIndex.Count;
+            float grass = Alpha[a + TerrainLayerIndex.Grass], dry = Alpha[a + TerrainLayerIndex.DryGrass], floor = Alpha[a + TerrainLayerIndex.ForestFloor];
+            var biome = TerrainComposer.Biome(Params, Layout, wx, wz, h);
+            float g = Forest.Grass[(int)biome];
+            float4 b = Forest.Biome[(int)biome];
+            float canopy = b.y > 0f ? math.saturate(TerrainComposer.ForestDensity(Params, Forest, wx, wz, h, biome) / b.y) : 0f;
+
+            float green = (grass + 0.35f * floor) * g * (1f - 0.65f * canopy);
+            float dryV = (dry + 0.15f * grass) * g * (1f - 0.4f * canopy);
+            // Ordered dithering so fractional counts average out (deterministic per cell).
+            uint hsh = math.hash(new int3(x, z, (int)Seed));
+            float dither = (hsh & 0xFFFF) / 65535f;
+            Green[i] = (int)math.floor(green * MaxPerCell + dither);
+            Dry[i] = (int)math.floor(dryV * MaxPerCell * 0.6f + (1f - dither));
+        }
+    }
+
+    /// <summary>One undergrowth instance in world space.</summary>
+    public struct ScatterOut
+    {
+        public float3 position;
+        public float yaw, scale;
+        public int type;
+    }
+
+    /// <summary>
+    /// Deterministic undergrowth for one tile: 5 m jittered grid, density = biome undergrowth/ha × (open share + canopy
+    /// factor), type picked by weight × forest bias, same masks as trees (roads/trails/rivers/lots/water, settlements).
+    /// </summary>
+    [BurstCompile]
+    public struct UndergrowthJob : IJob
+    {
+        public const float Cell = 5f;
+        [ReadOnly] public WorldGenParams Params;
+        [ReadOnly] public LayoutNative Layout;
+        [ReadOnly] public ForestNative Forest;
+        [ReadOnly] public NativeArray<float4> Blocked;
+        /// <summary>Per type: x = weight, y = forest bias, z = min scale, w = max scale.</summary>
+        [ReadOnly] public NativeArray<float4> Types;
+        public float TileSize, OpenShare;
+        public float2 Origin;
+        public uint Seed;
+        public NativeList<ScatterOut> Output;
+
+        public void Execute()
+        {
+            int cells = (int)math.round(TileSize / Cell);
+            var rng = new Random(Seed == 0 ? 1u : Seed);
+            float cellHa = Cell * Cell / 10000f;
+            var weights = new NativeArray<float>(Types.Length, Allocator.Temp);
+            for (int cz = 0; cz < cells; cz++)
+                for (int cx = 0; cx < cells; cx++)
+                {
+                    float wx = Origin.x + (cx + rng.NextFloat(0.1f, 0.9f)) * Cell, wz = Origin.y + (cz + rng.NextFloat(0.1f, 0.9f)) * Cell;
+                    float roll = rng.NextFloat(), typeRoll = rng.NextFloat(), scaleRoll = rng.NextFloat(), yaw = rng.NextFloat(0f, 360f);
+                    float h = TerrainComposer.Height(Params, Layout, wx, wz);
+                    var biome = TerrainComposer.Biome(Params, Layout, wx, wz, h);
+                    float4 b = Forest.Biome[(int)biome];
+                    if (b.w <= 0f) continue;
+                    float canopy = b.y > 0f ? math.saturate(TerrainComposer.ForestDensity(Params, Forest, wx, wz, h, biome) / b.y) : 0f;
+                    float perHa = b.w * math.lerp(OpenShare, 1f, canopy);
+                    if (roll >= perHa * cellHa) continue;
+                    if (IsBlocked(wx, wz)) continue;
+                    if (TerrainComposer.Surface(Layout, wx, wz, h).blockTrees) continue;
+
+                    float total = 0f;
+                    for (int t = 0; t < Types.Length; t++)
+                    {
+                        float w = Types[t].x * (1f - Types[t].y + Types[t].y * canopy);
+                        weights[t] = w; total += w;
+                    }
+                    if (total <= 0f) continue;
+                    float pick = typeRoll * total; int type = Types.Length - 1;
+                    for (int t = 0; t < Types.Length; t++) { pick -= weights[t]; if (pick <= 0f) { type = t; break; } }
+                    Output.Add(new ScatterOut
+                    {
+                        position = new float3(wx, h - 0.08f, wz), yaw = yaw, type = type,
+                        scale = math.lerp(Types[type].z, Types[type].w, scaleRoll)
+                    });
+                }
+            weights.Dispose();
+        }
+
+        private bool IsBlocked(float x, float z)
+        {
+            for (int i = 0; i < Blocked.Length; i++)
+            {
+                var bb = Blocked[i];
+                if (x >= bb.x && z >= bb.y && x <= bb.z && z <= bb.w) return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Places trees for one tile: jittered grid (ForestNative.CellSize), density roll from
     /// <see cref="TerrainComposer.ForestDensity"/>, masks (roads/trails/rivers/lots/water, settlements, slope),
     /// species by biome weights, sapling/young/mature size classes and species-specific minimum spacing.
