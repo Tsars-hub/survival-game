@@ -1,0 +1,126 @@
+<!--
+2026-11-27 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../USS/DeadAlive.uss" />
+    <ui:Style src="../USS/MainMenu.uss" />
+    <ui:VisualElement name="root" class="root-fill mm-root">
+        <ui:VisualElement class="mm-backdrop" picking-mode="Ignore" />
+
+        <ui:VisualElement name="side" class="mm-side">
+            <ui:Label text="DEAD ALIVE" class="mm-title" />
+            <ui:Label text="OPEN WORLD SURVIVAL" class="mm-subtitle" />
+            <ui:Button name="navContinue" text="CONTINUE" class="mm-nav-btn" />
+            <ui:Label name="continueInfo" text="" class="mm-continue-info" />
+            <ui:Button name="navNewGame" text="NEW GAME" class="mm-nav-btn" />
+            <ui:Button name="navLoad" text="LOAD GAME" class="mm-nav-btn" />
+            <ui:Button name="navMultiplayer" text="MULTIPLAYER" class="mm-nav-btn" />
+            <ui:Button name="navSettings" text="SETTINGS" class="mm-nav-btn" />
+            <ui:Button name="navExit" text="EXIT" class="mm-nav-btn mm-nav-btn--danger" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="content" class="mm-content">
+            <!-- NEW GAME -->
+            <ui:VisualElement name="newGameScreen" class="mm-panel hidden">
+                <ui:Label name="newGameTitle" text="NEW GAME" class="mm-panel-title" />
+                <ui:Label text="Every world is generated from its seed. Share a seed to play the same map." class="mm-panel-subtitle" />
+                <ui:Label text="WORLD" class="mm-section" />
+                <ui:TextField name="worldName" label="World name" max-length="32" class="field" />
+                <ui:VisualElement class="mm-row">
+                    <ui:TextField name="seedField" label="Seed" max-length="16" class="field mm-grow" />
+                    <ui:Button name="randomSeedButton" text="Randomize" class="btn mm-small-btn" />
+                </ui:VisualElement>
+                <ui:TextField name="newHostPort" label="Port" max-length="5" class="field hidden" />
+                <ui:Label text="DIFFICULTY" class="mm-section" />
+                <ui:VisualElement name="difficultyChoices" class="mm-choices">
+                    <ui:Button name="diffRelaxed" text="Relaxed" class="mm-choice" />
+                    <ui:Button name="diffSurvivor" text="Survivor" class="mm-choice" />
+                    <ui:Button name="diffHardcore" text="Hardcore" class="mm-choice" />
+                </ui:VisualElement>
+                <ui:Label name="difficultyDesc" text="" class="mm-choice-desc" />
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="newGameBack" text="Back" class="btn" />
+                    <ui:Button name="startNewButton" text="Start Game" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- LOAD GAME -->
+            <ui:VisualElement name="loadScreen" class="mm-panel hidden">
+                <ui:Label name="loadTitle" text="LOAD GAME" class="mm-panel-title" />
+                <ui:Label text="Select a saved world." class="mm-panel-subtitle" />
+                <ui:ScrollView name="saveList" class="mm-save-list" />
+                <ui:TextField name="loadHostPort" label="Port" max-length="5" class="field hidden" />
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="deleteSaveButton" text="Delete" class="btn btn--danger" />
+                    <ui:VisualElement class="mm-grow" />
+                    <ui:Button name="loadBack" text="Back" class="btn" />
+                    <ui:Button name="loadButton" text="Load" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- MULTIPLAYER -->
+            <ui:VisualElement name="multiplayerScreen" class="mm-panel hidden">
+                <ui:Label text="MULTIPLAYER" class="mm-panel-title" />
+                <ui:Label text="Survive together. Hosting opens your world to other players on your network or over the internet (port forwarding required)." class="mm-panel-subtitle" />
+                <ui:Label text="JOIN A GAME" class="mm-section" />
+                <ui:TextField name="addressField" label="Address" class="field" />
+                <ui:TextField name="portField" label="Port" max-length="5" class="field" />
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="joinButton" text="Join" class="btn btn--primary" />
+                </ui:VisualElement>
+                <ui:Label text="HOST A GAME" class="mm-section" />
+                <ui:VisualElement class="mm-row">
+                    <ui:Button name="hostNewButton" text="Host New World" class="btn mm-grow" />
+                    <ui:Button name="hostSavedButton" text="Host Saved World" class="btn mm-grow mm-small-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="multiplayerBack" text="Back" class="btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- SETTINGS -->
+            <ui:VisualElement name="settingsScreen" class="mm-panel hidden">
+                <ui:Label text="SETTINGS" class="mm-panel-title" />
+                <ui:ScrollView class="mm-settings-scroll">
+                    <ui:Label text="PROFILE" class="mm-section" />
+                    <ui:TextField name="playerName" label="Survivor name" max-length="24" class="mm-setting" />
+                    <ui:Label text="CONTROLS" class="mm-section" />
+                    <ui:Slider name="sensitivitySlider" label="Mouse sensitivity" low-value="0.1" high-value="3" show-input-field="true" class="mm-setting" />
+                    <ui:Toggle name="invertYToggle" label="Invert vertical look" class="mm-setting" />
+                    <ui:Label text="DISPLAY" class="mm-section" />
+                    <ui:SliderInt name="fovSlider" label="Field of view" low-value="55" high-value="100" show-input-field="true" class="mm-setting" />
+                    <ui:DropdownField name="qualityDropdown" label="Graphics quality" class="mm-setting" />
+                    <ui:DropdownField name="displayModeDropdown" label="Display mode" class="mm-setting" />
+                    <ui:DropdownField name="resolutionDropdown" label="Resolution" class="mm-setting" />
+                    <ui:Toggle name="vsyncToggle" label="V-Sync" class="mm-setting" />
+                    <ui:Label text="AUDIO" class="mm-section" />
+                    <ui:Slider name="volumeSlider" label="Master volume" low-value="0" high-value="1" show-input-field="true" class="mm-setting" />
+                </ui:ScrollView>
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="resetSettingsButton" text="Reset to Defaults" class="btn" />
+                    <ui:VisualElement class="mm-grow" />
+                    <ui:Button name="settingsBack" text="Back" class="btn" />
+                    <ui:Button name="applySettingsButton" text="Apply" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="mm-footer" picking-mode="Ignore">
+            <ui:Label name="statusLabel" text="" class="mm-status" />
+            <ui:Label name="versionLabel" text="" class="mm-version" />
+        </ui:VisualElement>
+
+        <!-- CONFIRM DIALOG -->
+        <ui:VisualElement name="confirmModal" class="mm-modal hidden">
+            <ui:VisualElement class="mm-panel mm-dialog">
+                <ui:Label name="confirmTitle" text="ARE YOU SURE?" class="mm-panel-title" />
+                <ui:Label name="confirmText" text="" class="mm-dialog-text" />
+                <ui:VisualElement class="mm-actions">
+                    <ui:Button name="confirmNo" text="Cancel" class="btn" />
+                    <ui:Button name="confirmYes" text="Confirm" class="btn btn--danger" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

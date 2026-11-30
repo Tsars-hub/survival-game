@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2eea92ced9e09b45bc24f3b883bf67b, type: 3}
+  m_Name: BuildingCatalog
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingCatalog
+  buildings:
+  - id: House_Small
+    prefab: {fileID: 6071895219063066668, guid: 77e765679d89e364f8276dfe5efc7f1e, type: 3}
+    weight: 3
+    zombieWeight: 3
+    footprint: {x: 12.2, y: 8}
+    zones: 45
+  - id: House_TwoStory
+    prefab: {fileID: 818566932383655584, guid: 0cd0589d6e21e6241bddc8fd1624eda2, type: 3}
+    weight: 2
+    zombieWeight: 4
+    footprint: {x: 14.2, y: 9}
+    zones: 9
+  - id: ConvenienceStore
+    prefab: {fileID: 726389031943583555, guid: 1a40ec9f6799e5143b130485460a98df, type: 3}
+    weight: 0.5
+    zombieWeight: 6
+    footprint: {x: 14, y: 15}
+    zones: 2
+  - id: Garage
+    prefab: {fileID: 7870852944467210849, guid: 21be54526d6ee99438faaae300b243fa, type: 3}
+    weight: 1
+    zombieWeight: 3
+    footprint: {x: 9, y: 9}
+    zones: 30

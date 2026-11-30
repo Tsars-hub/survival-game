@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 816b46dfbb36d5f4098f73caefb9dad7, type: 3}
+  m_Name: HydrologySettings
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.HydrologySettings
+  cellSize: 32
+  floodEpsilon: 0.01
+  streamThresholdKm2: 0.7
+  widthPerSqrtKm2: 2.4
+  minWidth: 2.5
+  maxWidth: 28
+  depthPerWidth: 0.16
+  minDepth: 0.8
+  maxDepth: 3.5
+  bankFactor: 1.6
+  minBankWidth: 4
+  minRiverLength: 450
+  surfaceBelowTerrain: 0.6
+  minSurfaceSlope: 0.0004
+  resampleSpacing: 8
+  smoothingIterations: 3
+  lakeMinDepth: 5
+  lakeMinAreaKm2: 0.06
+  lakeMaxAreaKm2: 1.2
+  maxLakes: 9

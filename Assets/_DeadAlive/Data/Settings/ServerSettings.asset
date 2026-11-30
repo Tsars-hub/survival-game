@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed4090e8a7df41649873decaa9a023ab, type: 3}
+  m_Name: ServerSettings
+  m_EditorClassIdentifier: DeadAlive.Core::DeadAlive.Core.ServerSettings
+  _data:
+    worldSeed: 1337
+    worldName: World1
+    worldSizeMeters: 8192
+    dayLengthMinutes: 60
+    startHour: 8
+    zombieDensityMultiplier: 1
+    lootMultiplier: 1
+    survivalDrainMultiplier: 1
+    corpseDespawnSeconds: 600
+    lootRespawn: 0
+    lootRespawnHours: 72
+    pvp: 0
+    maxPlayers: 8
+    port: 7777
+    autosaveIntervalSeconds: 300

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc614ece1687afe4e84f78cc31822e1a, type: 3}
+  m_Name: Item_small_backpack
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Items.ItemDefinition
+  id: small_backpack
+  displayName: School Backpack
+  description: Small but better than pockets.
+  icon: {fileID: 0}
+  iconColor: {r: 0.25, g: 0.3, b: 0.4, a: 1}
+  worldPrefab: {fileID: 109335667601070172, guid: c93dba8fa34540f49b52678655773f4f, type: 3}
+  category: 8
+  tags: 0
+  rarity: 0
+  weightKg: 0.6
+  size: {x: 2, y: 2}
+  maxStack: 1
+  maxCondition: 100
+  useTime: 0
+  consumable: 0
+  effect:
+    hunger: 0
+    thirst: 0
+    health: 0
+    stamina: 0
+    fatigue: 0
+    bodyTemp: 0
+    stopsBleeding: 0
+    sicknessChance: 0
+  requiredToolTags: 0
+  leavesItem: {fileID: 0}
+  equipSlot: 4
+  containerSize: {x: 4, y: 3}
+  carryBonusKg: 5
+  insulation: 0
+  isMeleeWeapon: 0
+  melee:
+    damage: 0
+    reach: 0
+    staminaCost: 0
+    cooldown: 0
+    damageType: 0
+    durabilityLossPerHit: 0
+    noiseRadius: 0
+    bleedChance: 0
+  maxCharge: 0
+  chargeDrainPerSecond: 0

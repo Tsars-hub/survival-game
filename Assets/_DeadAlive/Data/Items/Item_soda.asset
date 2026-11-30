@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc614ece1687afe4e84f78cc31822e1a, type: 3}
+  m_Name: Item_soda
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Items.ItemDefinition
+  id: soda
+  displayName: Soda Can
+  description: Flat, warm, still good.
+  icon: {fileID: 0}
+  iconColor: {r: 0.25, g: 0.5, b: 0.7, a: 1}
+  worldPrefab: {fileID: 8461615002311696767, guid: b45f09dac27a0c749b4c41f54e202b14, type: 3}
+  category: 1
+  tags: 0
+  rarity: 0
+  weightKg: 0.35
+  size: {x: 1, y: 1}
+  maxStack: 1
+  maxCondition: 100
+  useTime: 2
+  consumable: 1
+  effect:
+    hunger: 3
+    thirst: 20
+    health: 0
+    stamina: 10
+    fatigue: 0
+    bodyTemp: 0
+    stopsBleeding: 0
+    sicknessChance: 0
+  requiredToolTags: 0
+  leavesItem: {fileID: 0}
+  equipSlot: 0
+  containerSize: {x: 0, y: 0}
+  carryBonusKg: 0
+  insulation: 0
+  isMeleeWeapon: 0
+  melee:
+    damage: 0
+    reach: 0
+    staminaCost: 0
+    cooldown: 0
+    damageType: 0
+    durabilityLossPerHit: 0
+    noiseRadius: 0
+    bleedChance: 0
+  maxCharge: 0
+  chargeDrainPerSecond: 0

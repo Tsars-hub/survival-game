@@ -1,0 +1,343 @@
+/*
+2026-11-27 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+*/
+.mm-root {
+    background-color: rgb(12, 14, 12);
+    flex-direction: row;
+}
+
+.mm-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(60, 20, 16, 0.18);
+}
+
+/* ---------- Left navigation ---------- */
+.mm-side {
+    width: 440px;
+    padding: 80px 40px 40px 90px;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-right-width: 1px;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+.mm-title {
+    color: var(--text);
+    font-size: 64px;
+    -unity-font-style: bold;
+    letter-spacing: 6px;
+}
+
+.mm-subtitle {
+    color: var(--danger);
+    font-size: 15px;
+    letter-spacing: 4px;
+    margin-bottom: 48px;
+}
+
+.mm-nav-btn {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--text-dim);
+    font-size: 24px;
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    height: 52px;
+    margin: 2px 0;
+    padding-left: 16px;
+    transition-duration: 0.12s;
+}
+
+.mm-nav-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background-color: rgba(255, 255, 255, 0.04);
+    translate: 6px 0;
+}
+
+.mm-nav-btn--active {
+    color: var(--text);
+    border-color: var(--accent);
+    background-color: rgba(138, 154, 91, 0.12);
+}
+
+.mm-nav-btn--danger:hover {
+    border-color: var(--danger);
+}
+
+.mm-nav-btn:disabled {
+    opacity: 0.35;
+}
+
+.mm-continue-info {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-left: 19px;
+    margin-top: -6px;
+    margin-bottom: 8px;
+}
+
+.mm-footer {
+    position: absolute;
+    left: 90px;
+    bottom: 24px;
+}
+
+.mm-version {
+    color: rgba(160, 156, 140, 0.6);
+    font-size: 12px;
+}
+
+.mm-status {
+    color: var(--warning);
+    font-size: 14px;
+    white-space: normal;
+    max-width: 320px;
+    margin-bottom: 6px;
+}
+
+/* ---------- Right content ---------- */
+.mm-content {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 60px 90px;
+}
+
+.mm-panel {
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    padding: 28px 32px;
+    max-width: 760px;
+    max-height: 100%;
+}
+
+.mm-panel-title {
+    color: var(--text);
+    font-size: 30px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+}
+
+.mm-panel-subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 20px;
+    white-space: normal;
+}
+
+.mm-section {
+    color: var(--accent);
+    font-size: 14px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    margin-top: 18px;
+    margin-bottom: 6px;
+}
+
+.mm-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mm-grow {
+    flex-grow: 1;
+}
+
+.mm-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.mm-actions > .btn {
+    min-width: 150px;
+    margin-left: 10px;
+}
+
+.mm-small-btn {
+    height: 34px;
+    font-size: 14px;
+    margin-left: 8px;
+    padding: 0 14px;
+}
+
+.btn--primary {
+    background-color: var(--accent);
+    color: rgb(20, 22, 18);
+    -unity-font-style: bold;
+}
+
+.btn--primary:hover {
+    background-color: rgb(162, 180, 110);
+}
+
+.btn--danger:hover {
+    background-color: var(--danger);
+    color: var(--text);
+}
+
+/* ---------- Difficulty choice cards ---------- */
+.mm-choices {
+    flex-direction: row;
+}
+
+.mm-choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 64px;
+    margin-right: 8px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+    color: var(--text-dim);
+    font-size: 17px;
+    -unity-font-style: bold;
+    transition-duration: 0.12s;
+}
+
+.mm-choice:hover {
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.mm-choice--selected {
+    color: var(--text);
+    border-color: var(--accent);
+    background-color: rgba(138, 154, 91, 0.18);
+}
+
+.mm-choice-desc {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-top: 8px;
+    white-space: normal;
+}
+
+/* ---------- Save list ---------- */
+.mm-save-list {
+    height: 320px;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.mm-save-row {
+    padding: 10px 14px;
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.05);
+    transition-duration: 0.1s;
+}
+
+.mm-save-row:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.mm-save-row--selected {
+    background-color: rgba(138, 154, 91, 0.2);
+    border-left-width: 3px;
+    border-left-color: var(--accent);
+}
+
+.mm-save-name {
+    color: var(--text);
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.mm-save-meta {
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.mm-empty {
+    color: var(--text-dim);
+    font-size: 15px;
+    -unity-text-align: middle-center;
+    margin-top: 120px;
+}
+
+/* ---------- Settings controls ---------- */
+.mm-settings-scroll {
+    max-height: 520px;
+}
+
+.mm-setting {
+    margin: 3px 0;
+}
+
+.mm-setting > .unity-base-field__label {
+    color: var(--text);
+    font-size: 15px;
+    min-width: 200px;
+}
+
+.mm-setting .unity-base-slider__tracker {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-width: 0;
+    height: 4px;
+}
+
+.mm-setting .unity-base-slider__dragger {
+    background-color: var(--accent);
+    border-width: 0;
+    border-radius: 7px;
+    width: 14px;
+    height: 14px;
+}
+
+.mm-setting .unity-base-text-field__input {
+    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.15);
+    min-width: 56px;
+}
+
+.mm-setting .unity-base-popup-field__input {
+    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.mm-setting .unity-toggle__checkmark {
+    background-color: rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.mm-setting:checked .unity-toggle__checkmark {
+    background-color: var(--accent);
+}
+
+/* ---------- Confirm dialog ---------- */
+.mm-modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    align-items: center;
+    justify-content: center;
+}
+
+.mm-dialog {
+    width: 460px;
+}
+
+.mm-dialog-text {
+    color: var(--text);
+    font-size: 17px;
+    white-space: normal;
+    margin-bottom: 8px;
+}

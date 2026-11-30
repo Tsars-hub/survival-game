@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8fca18bfc484f3498d54b0cebebd405, type: 3}
+  m_Name: RoadSettings
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.RoadSettings
+  highway:
+    width: 10
+    shoulder: 10
+    maxGrade: 0.07
+    mesh: 1
+  secondary:
+    width: 7
+    shoulder: 8
+    maxGrade: 0.1
+    mesh: 1
+  dirt:
+    width: 4.5
+    shoulder: 5
+    maxGrade: 0.14
+    mesh: 0
+  street:
+    width: 7
+    shoulder: 4
+    maxGrade: 0.12
+    mesh: 1
+  slopePenalty: 900
+  maxCellSlope: 0.35
+  bridgeCostPerMeter: 60
+  fordMaxWidth: 4
+  reuseDiscount: 0.4
+  turnPenalty: 12
+  extraHighwayEdges: 0.2
+  resampleSpacing: 8
+  smoothingIterations: 3
+  meshLift: 0.12
+  asphaltMaterial: {fileID: 2100000, guid: 27d90df16a133a1488cdd235954c7924, type: 2}
+  bridgeMaterial: {fileID: 2100000, guid: f7db5805c26982f48b806e19433b1d95, type: 2}

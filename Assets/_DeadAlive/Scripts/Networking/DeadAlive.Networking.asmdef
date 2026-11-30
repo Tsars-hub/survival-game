@@ -1,0 +1,22 @@
+{
+    "name": "DeadAlive.Networking",
+    "rootNamespace": "DeadAlive.Networking",
+    "references": [
+        "DeadAlive.Core",
+        "DeadAlive.World",
+        "DeadAlive.Gameplay",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,111 @@
+<!--
+2026-11-27 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../USS/DeadAlive.uss" />
+    <ui:VisualElement name="root" class="root-fill" picking-mode="Ignore">
+        <ui:VisualElement name="hud" class="root-fill" picking-mode="Ignore">
+            <ui:VisualElement class="hud-top" picking-mode="Ignore">
+                <ui:Label name="timeLabel" text="Day 1 • 08:00" class="label hud-chip" picking-mode="Ignore" />
+                <ui:Label name="locationLabel" text="" class="label hud-chip" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
+            <ui:VisualElement name="promptBox" class="prompt-box hidden" picking-mode="Ignore">
+                <ui:Label name="promptLabel" text="[E] Interact" class="prompt-label" picking-mode="Ignore" />
+                <ui:VisualElement name="holdTrack" class="progress-track hidden" picking-mode="Ignore">
+                    <ui:VisualElement name="holdFill" class="progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="messageLog" class="message-log" picking-mode="Ignore" />
+            <ui:VisualElement class="hud-bottom-left" picking-mode="Ignore">
+                <ui:VisualElement class="stat-row" picking-mode="Ignore">
+                    <ui:Label text="HEALTH" class="stat-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat-track" picking-mode="Ignore">
+                        <ui:VisualElement name="healthFill" class="stat-fill stat-fill--health" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-row" picking-mode="Ignore">
+                    <ui:Label text="BLOOD" class="stat-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat-track" picking-mode="Ignore">
+                        <ui:VisualElement name="bloodFill" class="stat-fill stat-fill--blood" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-row" picking-mode="Ignore">
+                    <ui:Label text="STAMINA" class="stat-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat-track" picking-mode="Ignore">
+                        <ui:VisualElement name="staminaFill" class="stat-fill stat-fill--stamina" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-row" picking-mode="Ignore">
+                    <ui:Label text="FOOD" class="stat-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat-track" picking-mode="Ignore">
+                        <ui:VisualElement name="hungerFill" class="stat-fill stat-fill--hunger" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-row" picking-mode="Ignore">
+                    <ui:Label text="WATER" class="stat-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="stat-track" picking-mode="Ignore">
+                        <ui:VisualElement name="thirstFill" class="stat-fill stat-fill--thirst" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="tempLabel" text="37.0°C" class="label-dim" picking-mode="Ignore" />
+                <ui:VisualElement name="statusRow" class="status-row" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hotbar" class="hotbar" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="inventory" class="inventory hidden">
+            <ui:VisualElement class="inv-columns">
+                <ui:VisualElement class="inv-column inv-column--equipment">
+                    <ui:Label text="EQUIPMENT" class="title" />
+                    <ui:VisualElement name="equipGrid" class="equip-grid" />
+                    <ui:Label text="HOTBAR" class="section-title" />
+                    <ui:VisualElement name="invHotbar" class="equip-grid" />
+                </ui:VisualElement>
+                <ui:VisualElement class="inv-column">
+                    <ui:Label text="MY STORAGE" class="title" />
+                    <ui:ScrollView name="myStorage" class="inv-scroll" />
+                </ui:VisualElement>
+                <ui:VisualElement class="inv-column">
+                    <ui:Label text="NEARBY" class="title" />
+                    <ui:ScrollView name="nearby" class="inv-scroll" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="inv-footer">
+                <ui:Label name="weightLabel" text="Weight 0.0 / 25.0 kg" class="label" />
+                <ui:VisualElement class="weight-track">
+                    <ui:VisualElement name="weightFill" class="weight-fill" />
+                </ui:VisualElement>
+                <ui:Label text="Drag to move • R rotate while dragging • Right-click for actions • Double-click quick move" class="label-dim" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="sleepOverlay" class="overlay overlay--sleep hidden" picking-mode="Ignore">
+            <ui:Label text="Sleeping..." class="title" />
+            <ui:Label text="Move to wake up" class="label-dim" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="deathOverlay" class="overlay overlay--death hidden">
+            <ui:VisualElement class="panel menu-panel">
+                <ui:Label text="YOU DIED" class="death-title" />
+                <ui:Label name="deathCause" text="Cause" class="label" />
+                <ui:Label name="deathDays" text="" class="label-dim" />
+                <ui:Button name="respawnButton" text="Respawn" class="btn" />
+                <ui:Button name="deathQuitButton" text="Quit to Menu" class="btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="pauseOverlay" class="overlay overlay--dim hidden">
+            <ui:VisualElement class="panel menu-panel">
+                <ui:Label text="PAUSED" class="title" />
+                <ui:Label name="pauseInfo" text="" class="label-dim" />
+                <ui:Button name="resumeButton" text="Resume" class="btn" />
+                <ui:Button name="saveButton" text="Save" class="btn" />
+                <ui:Button name="quitButton" text="Save &amp; Quit to Menu" class="btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="dragLayer" class="root-fill" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

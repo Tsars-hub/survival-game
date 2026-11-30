@@ -1,0 +1,23 @@
+{
+    "name": "DeadAlive.Gameplay",
+    "rootNamespace": "DeadAlive.Gameplay",
+    "references": [
+        "DeadAlive.Core",
+        "DeadAlive.World",
+        "Unity.Netcode.Runtime",
+"Unity.Collections",
+        "Unity.Mathematics",
+        "Unity.InputSystem",
+        "Unity.Cinemachine",
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

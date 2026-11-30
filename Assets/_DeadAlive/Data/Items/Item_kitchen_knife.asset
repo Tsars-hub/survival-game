@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc614ece1687afe4e84f78cc31822e1a, type: 3}
+  m_Name: Item_kitchen_knife
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Items.ItemDefinition
+  id: kitchen_knife
+  displayName: Kitchen Knife
+  description: Fast but short. Opens cans.
+  icon: {fileID: 0}
+  iconColor: {r: 0.35, g: 0.33, b: 0.32, a: 1}
+  worldPrefab: {fileID: 6447262534617800199, guid: 34405d2a60b198e4b8fd0ac494447d06, type: 3}
+  category: 4
+  tags: 3
+  rarity: 0
+  weightKg: 0.25
+  size: {x: 1, y: 2}
+  maxStack: 1
+  maxCondition: 100
+  useTime: 0
+  consumable: 0
+  effect:
+    hunger: 0
+    thirst: 0
+    health: 0
+    stamina: 0
+    fatigue: 0
+    bodyTemp: 0
+    stopsBleeding: 0
+    sicknessChance: 0
+  requiredToolTags: 0
+  leavesItem: {fileID: 0}
+  equipSlot: 0
+  containerSize: {x: 0, y: 0}
+  carryBonusKg: 0
+  insulation: 0
+  isMeleeWeapon: 1
+  melee:
+    damage: 18
+    reach: 1.4
+    staminaCost: 6
+    cooldown: 0.55
+    damageType: 1
+    durabilityLossPerHit: 1.2
+    noiseRadius: 4
+    bleedChance: 0
+  maxCharge: 0
+  chargeDrainPerSecond: 0

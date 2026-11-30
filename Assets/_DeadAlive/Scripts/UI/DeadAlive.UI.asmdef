@@ -1,0 +1,22 @@
+{
+    "name": "DeadAlive.UI",
+    "rootNamespace": "DeadAlive.UI",
+    "references": [
+        "DeadAlive.Core",
+        "DeadAlive.World",
+        "DeadAlive.Gameplay",
+        "DeadAlive.Networking",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

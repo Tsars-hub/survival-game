@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21d61c28442266e44a248710804eedfb, type: 3}
+  m_Name: SurvivalConfig
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Survival.SurvivalConfig
+  stats:
+  - {fileID: 11400000, guid: a2802e45e88e7d9448d8709d038053b2, type: 2}
+  - {fileID: 11400000, guid: 245c5ca1a2f72cb4b83520e295e960c2, type: 2}
+  - {fileID: 11400000, guid: 9eb29b9afddb86742a966c644a31fe0d, type: 2}
+  - {fileID: 11400000, guid: eb925d9cc1cf1c947a99ff932ac656b1, type: 2}
+  - {fileID: 11400000, guid: 370e211355ace094b8047f346e5cc8ae, type: 2}
+  - {fileID: 11400000, guid: 7b42fc403bfcc6f41b32cce712695088, type: 2}
+  - {fileID: 11400000, guid: 146ac7e83bd66374780d1ac4e1225b4a, type: 2}
+  effects:
+  - {fileID: 11400000, guid: 8f82d089e9e31db48865d003fb3839ea, type: 2}
+  - {fileID: 11400000, guid: 2197890b76f35064da8b956abec6e367, type: 2}
+  - {fileID: 11400000, guid: 33a353f276d67b941830433873b032b1, type: 2}
+  - {fileID: 11400000, guid: cea9e537076cc41458cf32f07870a093, type: 2}
+  - {fileID: 11400000, guid: a2285497709075441a72d9701cb98d1a, type: 2}
+  - {fileID: 11400000, guid: 751cb2b3937468845b532bd83c292b89, type: 2}
+  - {fileID: 11400000, guid: 8b3bbe2911a337648bb7bccb9089bdef, type: 2}
+  - {fileID: 11400000, guid: 35a06f9b3526f1c4384377dfb82b4723, type: 2}
+  sprintDrainPerSecond: 12
+  staminaRegenPerSecond: 9
+  staminaRegenDelay: 1.2
+  jumpStaminaCost: 10
+  sprintActivityMultiplier: 2.2
+  moveActivityMultiplier: 1.25
+  tiredThreshold: 60
+  exhaustedThreshold: 85
+  sleepFatigueRecoveryPerSecond: 1.5
+  sleepNeedsMultiplier: 3
+  hungryThreshold: 30
+  thirstyThreshold: 30
+  starvingHealthPerHour: 5
+  dehydratedHealthPerHour: 9
+  normalBodyTemp: 37
+  comfortAmbient: 18
+  ambientInfluence: 0.09
+  bodyTempChangePerHour: 1.2
+  coldThreshold: 36
+  hypothermiaThreshold: 35
+  hyperthermiaThreshold: 39
+  hypothermiaHealthPerHour: 6
+  bleedPerWoundPerSecond: 0.22
+  bloodRegenPerHour: 3
+  bloodLossThreshold: 60
+  criticalBloodThreshold: 30
+  criticalBloodHealthPerSecond: 0.6
+  healthRegenPerHour: 2
+  maxWounds: 5
+  baseCarryCapacityKg: 25
+  noSprintRatio: 1.5
+  minOverweightSpeedMul: 0.4

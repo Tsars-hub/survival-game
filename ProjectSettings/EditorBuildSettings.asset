@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_DeadAlive/Scenes/Bootstrap.unity
+    guid: ddf850796c4b2e0469313a01a0b9e052
+  - enabled: 1
+    path: Assets/_DeadAlive/Scenes/MainMenu.unity
+    guid: e18206cb49e27d6499b24b88be3052a7
+  - enabled: 1
+    path: Assets/_DeadAlive/Scenes/World.unity
+    guid: deca342a91769964db9a960eefcbea64
+  - enabled: 0
+    path: Assets/Scenes/SampleScene.unity
+    guid: 99c9720ab356a0642a771bea13969a05
+  m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

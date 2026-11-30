@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b6ff5c5bc5f4c749a4c486d929818f6, type: 3}
+  m_Name: SettlementDensityProfile
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.SettlementDensityProfile
+  types:
+  - type: 2
+    count: {x: 2, y: 2}
+    buildings: {x: 80, y: 120}
+    radius: {x: 330, y: 400}
+    maxRelief: 34
+    spacing: 1400
+    lootTier: {x: 2, y: 2}
+    zombiesPerBuilding: {x: 1.2, y: 1.6}
+    link: 0
+  - type: 1
+    count: {x: 8, y: 10}
+    buildings: {x: 25, y: 50}
+    radius: {x: 170, y: 240}
+    maxRelief: 26
+    spacing: 650
+    lootTier: {x: 1, y: 1}
+    zombiesPerBuilding: {x: 0.9, y: 1.2}
+    link: 0
+  - type: 3
+    count: {x: 4, y: 6}
+    buildings: {x: 6, y: 14}
+    radius: {x: 110, y: 160}
+    maxRelief: 14
+    spacing: 350
+    lootTier: {x: 1, y: 1}
+    zombiesPerBuilding: {x: 0.8, y: 1}
+    link: 1
+  - type: 0
+    count: {x: 16, y: 22}
+    buildings: {x: 5, y: 12}
+    radius: {x: 70, y: 110}
+    maxRelief: 22
+    spacing: 380
+    lootTier: {x: 0, y: 1}
+    zombiesPerBuilding: {x: 0.6, y: 0.9}
+    link: 1
+  - type: 4
+    count: {x: 30, y: 40}
+    buildings: {x: 3, y: 6}
+    radius: {x: 60, y: 90}
+    maxRelief: 20
+    spacing: 220
+    lootTier: {x: 0, y: 0}
+    zombiesPerBuilding: {x: 0.3, y: 0.6}
+    link: 2
+  - type: 5
+    count: {x: 40, y: 60}
+    buildings: {x: 1, y: 2}
+    radius: {x: 22, y: 34}
+    maxRelief: 10
+    spacing: 160
+    lootTier: {x: 0, y: 0}
+    zombiesPerBuilding: {x: 0, y: 0.5}
+    link: 2
+  edgeMargin: 900
+  minAboveWater: 3
+  riverCoreFraction: 0.45
