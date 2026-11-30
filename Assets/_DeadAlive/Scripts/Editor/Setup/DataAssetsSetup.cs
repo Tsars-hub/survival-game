@@ -255,7 +255,44 @@ namespace DeadAlive.EditorTools
             Table("Farm_Barn", 0, 2, 0.4f, E("wood_plank", 6, 1, 3), E("nails", 5, 5, 25), E("fire_axe", 1.5f), E("dirty_water", 4), E("rag", 4), E("sleeping_bag", 1), E("jacket", 1.5f));
             Table("Cabin_Shelf", 1, 2, 0.35f, E("canned_beans", 6), E("lighter", 5), E("flashlight", 4), E("battery", 4, 1, 2), E("sleeping_bag", 3), E("fire_axe", 1.5f), E("jacket", 2), E("water_bottle", 3));
             Table("Industrial_Toolbox", 1, 2, 0.35f, E("crowbar", 5), E("nails", 6, 10, 40), E("battery", 4, 1, 2), E("flashlight", 4), E("fire_axe", 1), E("rag", 4), E("jacket", 1));
+            CreateA13LootTables();
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// A13 building-catalog tables. Only the current items exist, so each table leans on the closest themes;
+        /// M3+ (medical, books, keys, guns, seeds…) extends the entries – table names are the stable contract.
+        /// </summary>
+        public static void CreateA13LootTables()
+        {
+            Table("Clothing_Rack", 1, 3, 0.3f, E("jacket", 10), E("cargo_pants", 10), E("small_backpack", 4), E("hiking_backpack", 1.5f), E("rag", 3, 1, 2));
+            Table("Bar_Counter", 1, 2, 0.35f, E("soda", 10, 1, 3), E("water_bottle", 4), E("crackers", 5), E("lighter", 6), E("rag", 4), E("baseball_bat", 1.5f));
+            Table("Bank_Teller", 0, 2, 0.45f, E("battery", 4), E("lighter", 2), E("painkillers", 2), E("flashlight", 2), E("chocolate_bar", 3));
+            Table("Bank_Vault", 2, 4, 0.05f, E("hiking_backpack", 4), E("flashlight", 5), E("battery", 6, 2, 4), E("painkillers", 4, 1, 2), E("bandage", 4, 1, 2), E("fire_axe", 1.5f));
+            Table("Motel_Room", 0, 2, 0.4f, E("soda", 5), E("crackers", 5), E("chocolate_bar", 4), E("rag", 5), E("painkillers", 3), E("lighter", 3), E("small_backpack", 1.5f), E("jacket", 2));
+            Table("Hotel_Room", 0, 2, 0.4f, E("water_bottle", 5), E("chocolate_bar", 5), E("painkillers", 3), E("battery", 3), E("small_backpack", 2), E("jacket", 2), E("cargo_pants", 2));
+            Table("School_Classroom", 0, 2, 0.45f, E("small_backpack", 6), E("crackers", 4), E("chocolate_bar", 4), E("soda", 3), E("battery", 2), E("rag", 2));
+            Table("School_Gym", 1, 2, 0.35f, E("baseball_bat", 6), E("water_bottle", 5), E("small_backpack", 3), E("jacket", 2), E("bandage", 2));
+            Table("Library_Stacks", 0, 2, 0.5f, E("flashlight", 3), E("battery", 3), E("lighter", 2), E("rag", 3), E("chocolate_bar", 2));
+            Table("Clinic_Shelf", 1, 3, 0.2f, E("bandage", 10, 1, 3), E("painkillers", 10, 1, 3), E("rag", 5, 1, 3), E("water_bottle", 3));
+            Table("Police_Office", 1, 2, 0.35f, E("flashlight", 6), E("battery", 6, 1, 3), E("baseball_bat", 2), E("crowbar", 2), E("bandage", 3), E("chocolate_bar", 3), E("soda", 2));
+            Table("Police_Armory", 2, 3, 0.05f, E("crowbar", 5), E("fire_axe", 3), E("flashlight", 6), E("battery", 6, 2, 4), E("bandage", 5, 1, 3), E("hiking_backpack", 2));
+            Table("Fire_Station", 1, 3, 0.25f, E("fire_axe", 6), E("crowbar", 5), E("flashlight", 5), E("bandage", 5, 1, 3), E("jacket", 4), E("water_bottle", 4));
+            Table("Church", 0, 2, 0.5f, E("lighter", 5), E("water_bottle", 4), E("canned_soup", 3), E("rag", 3), E("bandage", 2));
+            Table("PostOffice_Sorting", 0, 2, 0.45f, E("small_backpack", 3), E("battery", 3), E("lighter", 2), E("chocolate_bar", 3), E("rag", 2));
+            Table("Daycare", 0, 2, 0.45f, E("crackers", 6), E("chocolate_bar", 5), E("water_bottle", 4), E("bandage", 3), E("small_backpack", 3));
+            Table("Mechanic_Bay", 1, 3, 0.25f, E("crowbar", 5), E("nails", 4, 10, 30), E("battery", 6, 1, 3), E("flashlight", 3), E("rag", 6, 1, 3), E("jacket", 2));
+            Table("Cold_Storage", 1, 3, 0.3f, E("canned_beans", 8, 1, 4), E("canned_soup", 8, 1, 4), E("canned_peaches", 6, 1, 3), E("water_bottle", 6, 1, 3), E("soda", 4, 1, 4));
+            Table("Storage_Depot", 1, 3, 0.35f, E("wood_plank", 6, 1, 4), E("nails", 6, 10, 40), E("sleeping_bag", 2), E("hiking_backpack", 1), E("water_bottle", 3, 1, 2), E("canned_beans", 3, 1, 2));
+            Table("Campground", 0, 2, 0.4f, E("sleeping_bag", 4), E("lighter", 5), E("canned_beans", 5), E("water_bottle", 5), E("flashlight", 3), E("hiking_backpack", 1.5f), E("dirty_water", 3));
+            Table("Ranger_Station", 1, 2, 0.3f, E("flashlight", 5), E("battery", 5, 1, 3), E("fire_axe", 3), E("bandage", 4, 1, 2), E("hiking_backpack", 2), E("sleeping_bag", 2), E("lighter", 3));
+            Table("Hunting_Lodge", 1, 2, 0.3f, E("fire_axe", 3), E("kitchen_knife", 4), E("lighter", 4), E("sleeping_bag", 3), E("jacket", 3), E("canned_beans", 4), E("hiking_backpack", 1.5f));
+            Table("Stable", 0, 2, 0.45f, E("rag", 5), E("dirty_water", 4), E("wood_plank", 3), E("nails", 3, 5, 20), E("jacket", 1.5f));
+            Table("Greenhouse", 0, 1, 0.5f, E("dirty_water", 5), E("rag", 3), E("water_bottle", 2), E("kitchen_knife", 1));
+            Table("Farm_Stand", 0, 2, 0.45f, E("canned_peaches", 6), E("water_bottle", 4), E("soda", 4), E("crackers", 3));
+            Table("Gas_Station", 1, 3, 0.25f, E("soda", 8, 1, 3), E("chocolate_bar", 8, 1, 3), E("crackers", 6), E("water_bottle", 6), E("battery", 5, 1, 2), E("lighter", 5), E("flashlight", 2));
+            Table("TownHall_Office", 0, 2, 0.45f, E("battery", 4), E("flashlight", 3), E("chocolate_bar", 3), E("painkillers", 2), E("lighter", 2));
+            Table("Mansion_Study", 1, 2, 0.35f, E("flashlight", 4), E("battery", 4, 1, 2), E("painkillers", 3), E("hiking_backpack", 1.5f), E("lighter", 3), E("chocolate_bar", 3));
         }
 
         public static LootTable GetLoot(string name) => AssetDatabase.LoadAssetAtPath<LootTable>($"{LootDir}/Loot_{name}.asset");

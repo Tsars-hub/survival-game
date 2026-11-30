@@ -56,11 +56,16 @@ namespace DeadAlive.EditorTools
             var kit = WorldAssetsSetup.GetOrCreate<BuildingKit>(KitPath);
             kit.materials = mats;
             kit.door = CreateDoorPrefab(kit.doorWidth, kit.doorHeight);
-            kit.sockets = CreateSockets().ToArray();
+            kit.lockedDoor = CreateDoorPrefab(kit.doorWidth, kit.doorHeight, true);
+            var sockets = CreateSockets();
+            sockets.AddRange(CreateSocketsA13());
+            kit.sockets = sockets.ToArray();
             EditorUtility.SetDirty(kit);
 
             var rooms = CreateRoomTypes();
+            CreateRoomTypesA13(rooms);
             var archetypes = CreateArchetypes(rooms);
+            archetypes.AddRange(CreateArchetypesA13(rooms));
 
             var lib = WorldAssetsSetup.GetOrCreate<BuildingLibrary>(LibraryPath);
             lib.kit = kit;
@@ -69,6 +74,22 @@ namespace DeadAlive.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log($"[BuildingAssetsSetup] Kit with {kit.sockets.Length} sockets, {rooms.Count} room types, {archetypes.Count} archetypes.");
         }
+
+        #region A13 data (in progress – see plan "A13 status")
+        // TODO A13.2: new container/prop sockets (clothing rack, bar counter, safe, teller counter, hotel dresser,
+        // school desk, gym locker, bookshelf, med cabinet, gun cabinet, fire locker, mail sorter, toy chest,
+        // cold shelf, camp cooler, ranger desk, tack box, planter bench, stand crate, police desk, church cabinet;
+        // props pew/altar/bunk/rack/stall/plant table/lift) wired to the A13 loot tables in DataAssetsSetup.
+        private static List<SocketEntry> CreateSocketsA13() => new List<SocketEntry>();
+
+        // TODO A13.2: room types Clothing, Bar, Vault (locked), Teller, MotelRoom, HotelRoom, Studio, Classroom, Gym,
+        // LibraryStacks, Clinic, ExamRoom, PoliceOffice, Armory (locked), Cell, FireBay, Chapel, MailRoom, Playroom,
+        // ColdRoom, DepotFloor, CampRoom, RangerOffice, Stable, Greenhouse, StandFloor, Study, ServiceBay, PharmacyBackRoom (locked).
+        private static void CreateRoomTypesA13(Dictionary<string, RoomType> rooms) { }
+
+        // TODO A13.2: second-wave + interim civic archetypes (see plan) using the A13 generator features.
+        private static List<BuildingArchetype> CreateArchetypesA13(Dictionary<string, RoomType> rooms) => new List<BuildingArchetype>();
+        #endregion
 
         #region Socket prefabs
         private static GameObject SavePrefab(GameObject go, string name)
@@ -79,10 +100,11 @@ namespace DeadAlive.EditorTools
             return prefab;
         }
 
-        private static GameObject CreateDoorPrefab(float width, float height)
+        private static GameObject CreateDoorPrefab(float width, float height, bool locked = false)
         {
             int interact = LayerMask.NameToLayer("Interactable");
-            var root = new GameObject("Door_Single") { layer = interact };
+            string name = locked ? "Door_Locked" : "Door_Single";
+            var root = new GameObject(name) { layer = interact };
             var hinge = new GameObject("Hinge") { layer = interact };
             hinge.transform.SetParent(root.transform, false);
             hinge.transform.localPosition = new Vector3(-width * 0.5f, 0, 0);
@@ -98,7 +120,12 @@ namespace DeadAlive.EditorTools
             var door = root.AddComponent<Door>();
             PrefabSetup.Set(door, "_hinge", hinge.transform);
             PrefabSetup.Set(door, "_obstacle", obstacle);
-            return SavePrefab(root, "Door_Single");
+            if (locked)
+            {
+                PrefabSetup.Set(door, "_lockedChance", 1f);
+                leaf.GetComponent<Renderer>().sharedMaterial = _metal;
+            }
+            return SavePrefab(root, name);
         }
 
         /// <summary>Loot container socket: root at floor level, box body with the LootContainer (front faces +Z).</summary>
@@ -228,7 +255,22 @@ namespace DeadAlive.EditorTools
             new RoomSpec { type = rooms[id], weight = weight, floor = floor, required = required, minArea = 4f };
 
         private static BuildingArchetype A(string id, BuildingZone zones, Vector2 w, Vector2 d, Vector2Int floors, RoofStyle roof, float zombies, float spawn,
-            RoomSpec[] program, float floorHeight = 2.9f, bool openPlan = false, bool wide = false, bool parapet = false, float windows = 2f, float backDoor = 0.6f, Color[] colors = null)
+            RoomSpec[] program, float floorHeight = 2.9f, bool openPlan = false, bool wide = false, bool parapet = false, float windows = 2f, float backDoor = 0.6f, Color[] colors = null,
+            System.Action<BuildingArchetype> extra = null)
+        {
+            var arch = ACore(id, zones, w, d, floors, roof, zombies, spawn, program, floorHeight, openPlan, wide, parapet, windows, backDoor, colors);
+            // A13 fields: reset to defaults so re-running setup never leaves stale values, then apply overrides.
+            arch.shape = FootprintShape.Rect; arch.layout = LayoutStyle.Rooms; arch.moduleRoom = null; arch.moduleWidth = 4f;
+            arch.wingDepthRange = new Vector2(6f, 9f); arch.wingWidthFraction = 0.4f; arch.wideDoorCount = 1;
+            arch.trusses = arch.porch = arch.balconies = arch.fireEscape = arch.fence = false;
+            arch.outfit = ZombieOutfit.Civilian;
+            extra?.Invoke(arch);
+            EditorUtility.SetDirty(arch);
+            return arch;
+        }
+
+        private static BuildingArchetype ACore(string id, BuildingZone zones, Vector2 w, Vector2 d, Vector2Int floors, RoofStyle roof, float zombies, float spawn,
+            RoomSpec[] program, float floorHeight, bool openPlan, bool wide, bool parapet, float windows, float backDoor, Color[] colors)
         {
             var a = WorldAssetsSetup.GetOrCreate<BuildingArchetype>($"{ArchetypeDir}/Arch_{id}.asset");
             a.id = id; a.zones = zones; a.widthRange = w; a.depthRange = d; a.floors = floors; a.roof = roof;

@@ -60,6 +60,8 @@ namespace DeadAlive.World
     [Flags]
     public enum BuildingZone
     {
+        /// <summary>Civic (128) = service buildings, normally placed through required sets. Campground (256) = A13 special sites.</summary>
+        Civic = 128, Campground = 256,
         None = 0, Residential = 1, Commercial = 2, Outskirts = 4, Farm = 8, Industrial = 16, Remote = 32, Apartment = 64
     }
 
