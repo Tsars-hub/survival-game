@@ -19,6 +19,13 @@ namespace DeadAlive.World
         public static float SightVisibility(WorldGenerator gen, Vector3 from, Vector3 to)
         {
             if (gen == null || !gen.IsInitialized) return 1f;
+            return SightVisibility(gen.Params, gen.Native, gen.Forest, from, to);
+        }
+
+        /// <summary>Same as above on raw native data (tests, tools).</summary>
+        public static float SightVisibility(in WorldGenParams g, in LayoutNative l, in ForestNative f, Vector3 from, Vector3 to)
+        {
+            if (!f.IsCreated) return 1f;
             Vector2 a = new Vector2(from.x, from.z), b = new Vector2(to.x, to.z);
             float len = Vector2.Distance(a, b);
             if (len < 3f) return 1f;
@@ -29,7 +36,8 @@ namespace DeadAlive.World
                 // Sample segment midpoints; the observer's and target's own cells count half.
                 float t = (i + 0.5f) / steps;
                 Vector2 p = Vector2.Lerp(a, b, t);
-                float trees = gen.ForestDensityAt(p.x, p.y);
+                float h = TerrainComposer.Height(g, l, p.x, p.y);
+                float trees = TerrainComposer.Surface(l, p.x, p.y, h).blockTrees ? 0f : TerrainComposer.ForestDensityAt(g, l, f, p.x, p.y, h);
                 float weight = (i == 0 || i == steps - 1) ? 0.5f : 1f;
                 opticalDepth += trees / 10000f * EffectiveWidth * step * weight;
             }

@@ -108,9 +108,37 @@ namespace DeadAlive.World
                 ys[k] = y;
             }
             ClampGrade(ys, _s.trail.maxGrade * _s.resampleSpacing);
-            for (int k = 0; k < pts.Count; k++) trail.points.Add(new float3(pts[k].x, ys[k], pts[k].y));
-            _layout.roads.Add(trail);
-            TrailCount++;
+
+            // Keep only the runs outside settlement bounds: trails begin/end at a trailhead on the settlement edge
+            // and never cut through lots or streets.
+            var run = new List<float3>();
+            bool first = true;
+            for (int k = 0; k <= pts.Count; k++)
+            {
+                bool inside = k == pts.Count || InsideAnySettlement(pts[k].xy, 4f);
+                if (!inside) { run.Add(new float3(pts[k].x, ys[k], pts[k].y)); continue; }
+                if (run.Count >= 3)
+                {
+                    bool startsAtFrom = first && math.distance(run[0].xz, XZ(from)) < from.radius + 60f;
+                    bool endsAtTo = math.distance(run[run.Count - 1].xz, XZ(to)) < to.radius + 60f;
+                    _layout.roads.Add(new RoadPath
+                    {
+                        cls = RoadClass.Trail, width = trail.width,
+                        fromNode = startsAtFrom ? from.id : -1, toNode = endsAtTo ? to.id : -1,
+                        points = new List<float3>(run)
+                    });
+                    TrailCount++;
+                    first = false;
+                }
+                run.Clear();
+            }
+        }
+
+        private bool InsideAnySettlement(float2 p, float margin)
+        {
+            foreach (var s in _layout.settlements)
+                if (p.x >= s.boundsMin.x - margin && p.y >= s.boundsMin.y - margin && p.x <= s.boundsMax.x + margin && p.y <= s.boundsMax.y + margin) return true;
+            return false;
         }
 
         /// <summary>Only raises points (never digs below the sampled ground) so the polyline respects the class grade.</summary>
@@ -155,7 +183,7 @@ namespace DeadAlive.World
                         float cost = len * (1f + _s.trailSlopePenalty * slope * slope);
                         if (slope > 0.7f) cost *= 8f;
                         if (_riverWidth[ni] > 0f) cost += 15f;
-                        if (_inSettlement[ni] && ni != goal) cost *= 3f;
+                        if (_inSettlement[ni] && ni != goal) cost *= 12f;
                         float ng = gc + cost;
                         if (_stamp[ni] == _gen && ng >= _gCost[ni]) continue;
                         _stamp[ni] = _gen; _gCost[ni] = ng; _came[ni] = c;
