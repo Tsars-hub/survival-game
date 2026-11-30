@@ -106,6 +106,26 @@ This was created with the help of Assistant, a Unity Artificial Intelligence pro
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="mapOverlay" class="overlay overlay--dim hidden">
+            <ui:VisualElement class="panel map-panel">
+                <ui:Label name="mapTitle" text="WORLD MAP (DEV)" class="title" />
+                <ui:VisualElement name="mapImage" class="map-image">
+                    <ui:VisualElement name="mapMarker" class="map-marker" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="mapInfo" text="" class="label-dim" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="loadingOverlay" class="overlay overlay--loading" picking-mode="Ignore">
+            <ui:VisualElement class="loading-panel" picking-mode="Ignore">
+                <ui:Label text="DEAD ALIVE" class="title" picking-mode="Ignore" />
+                <ui:Label name="loadingStage" text="Preparing world..." class="label" picking-mode="Ignore" />
+                <ui:VisualElement class="progress-track loading-track" picking-mode="Ignore">
+                    <ui:VisualElement name="loadingFill" class="progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="dragLayer" class="root-fill" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

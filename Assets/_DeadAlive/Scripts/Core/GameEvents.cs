@@ -15,6 +15,10 @@ namespace DeadAlive.Core
         public static event Action WorldReady;
         /// <summary>Raised when UI wants exclusive cursor (inventory, pause...). Arg: open count changed.</summary>
         public static event Action<bool> UiFocusChanged;
+        /// <summary>World layout progress for loading UI. Args: stage text, progress 0..1, isDownload.</summary>
+        public static event Action<string, float, bool> LayoutProgress;
+
+        public static void RaiseLayoutProgress(string stage, float progress01, bool download) => LayoutProgress?.Invoke(stage, progress01, download);
 
         public static void RaiseLocalPlayerSpawned(GameObject p) => LocalPlayerSpawned?.Invoke(p);
         public static void RaiseLocalPlayerDespawned() => LocalPlayerDespawned?.Invoke();
@@ -25,7 +29,7 @@ namespace DeadAlive.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            LocalPlayerSpawned = null; LocalPlayerDespawned = null; LocalPlayerDied = null; WorldReady = null; UiFocusChanged = null;
+            LocalPlayerSpawned = null; LocalPlayerDespawned = null; LocalPlayerDied = null; WorldReady = null; UiFocusChanged = null; LayoutProgress = null;
         }
     }
 

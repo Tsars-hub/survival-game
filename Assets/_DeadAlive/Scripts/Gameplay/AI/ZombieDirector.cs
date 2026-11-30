@@ -34,6 +34,8 @@ namespace DeadAlive.Gameplay.AI
         [SerializeField] private float _deactivationRadius = 360f;
         [SerializeField] private float _minSpawnDistance = 30f;
         [SerializeField] private float _spawnInterval = 0.35f;
+        [Tooltip("Zombies spawn at lots within this distance of the closest player (large cities).")]
+        [SerializeField] private float _lotSpawnRadius = 140f;
 
         [Header("Population")]
         [Tooltip("Fraction of killed zombies that return per in-game day.")]
@@ -106,7 +108,7 @@ namespace DeadAlive.Gameplay.AI
                 if (p.Killed > 0f) p.Killed = Mathf.Max(0f, p.Killed - p.Settlement.zombieBudget * _recoveryPerGameDay * gameDays);
                 if (!p.NavReady) continue;
 
-                float nearest = NearestPlayerDistance(p.Settlement.center);
+                float nearest = NearestPlayerDistanceToBounds(p.Settlement);
                 if (nearest > _deactivationRadius) { DespawnAll(p); continue; }
                 if (nearest > _activationRadius) continue;
 
@@ -122,12 +124,45 @@ namespace DeadAlive.Gameplay.AI
             foreach (var p in _pops.Values) foreach (var z in p.Alive) if (z.IsAlive) _aliveTotal++;
         }
 
-        private float NearestPlayerDistance(Vector3 pos)
+        private float NearestPlayerDistanceToBounds(SettlementData s)
         {
             float best = float.MaxValue;
             foreach (var pl in PlayerCharacter.All)
-                if (pl != null) best = Mathf.Min(best, Vector3.Distance(pl.transform.position, pos));
+                if (pl != null) best = Mathf.Min(best, s.DistanceToBounds(pl.transform.position));
             return best;
+        }
+
+        private Vector3? NearestPlayerPosition(Vector3 pos)
+        {
+            float best = float.MaxValue; Vector3? r = null;
+            foreach (var pl in PlayerCharacter.All)
+            {
+                if (pl == null) continue;
+                float d = (pl.transform.position - pos).sqrMagnitude;
+                if (d < best) { best = d; r = pl.transform.position; }
+            }
+            return r;
+        }
+
+        private readonly List<int> _nearLots = new List<int>();
+
+        /// <summary>Lots within <see cref="_lotSpawnRadius"/> of the closest player (falls back to all lots).</summary>
+        private int PickLotNearPlayer(SettlementData s)
+        {
+            if (s.lots.Count == 0) return -1;
+            var player = NearestPlayerPosition(s.center);
+            _nearLots.Clear();
+            if (player.HasValue)
+            {
+                float r2 = _lotSpawnRadius * _lotSpawnRadius;
+                for (int i = 0; i < s.lots.Count; i++)
+                {
+                    var d = s.lots[i].position - player.Value; d.y = 0f;
+                    if (d.sqrMagnitude <= r2) _nearLots.Add(i);
+                }
+            }
+            if (_nearLots.Count == 0) return UnityEngine.Random.Range(0, s.lots.Count);
+            return _nearLots[UnityEngine.Random.Range(0, _nearLots.Count)];
         }
 
         private void TrySpawn(Population p)
@@ -135,7 +170,8 @@ namespace DeadAlive.Gameplay.AI
             var s = p.Settlement;
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                Vector3 basePos = s.lots.Count > 0 ? s.lots[UnityEngine.Random.Range(0, s.lots.Count)].position : s.center;
+                int lot = PickLotNearPlayer(s);
+                Vector3 basePos = lot >= 0 ? s.lots[lot].position : s.center;
                 Vector3 candidate = basePos + new Vector3(UnityEngine.Random.Range(-12f, 12f), 0f, UnityEngine.Random.Range(-12f, 12f));
                 if (!NavMesh.SamplePosition(candidate, out var hit, 5f, NavMesh.AllAreas)) continue;
                 if (IsVisibleOrTooClose(hit.position)) continue;

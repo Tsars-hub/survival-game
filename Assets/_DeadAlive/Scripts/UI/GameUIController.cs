@@ -26,6 +26,8 @@ namespace DeadAlive.UI
         private VisualElement _sleepOverlay, _deathOverlay, _pauseOverlay, _crosshair;
         private Label _timeLabel, _locationLabel, _tempLabel, _promptLabel, _deathCause, _deathDays, _pauseInfo;
         private InventoryView _inventoryView;
+        private LoadingOverlayView _loading;
+        private DevMapView _devMap;
 
         private PlayerCharacter _player;
         private PlayerInteractor _interactor;
@@ -66,6 +68,8 @@ namespace DeadAlive.UI
             _deathDays = _root.Q<Label>("deathDays");
             _pauseInfo = _root.Q<Label>("pauseInfo");
             _inventoryView = new InventoryView(_root, StartUse);
+            _loading = new LoadingOverlayView(_root);
+            _devMap = new DevMapView(_root);
 
             _root.Q<Button>("respawnButton").clicked += OnRespawn;
             _root.Q<Button>("deathQuitButton").clicked += QuitToMenu;
@@ -86,6 +90,8 @@ namespace DeadAlive.UI
             GameEvents.LocalPlayerDespawned -= OnLocalPlayerDespawned;
             GameEvents.LocalPlayerDied -= OnLocalPlayerDied;
             Unbind();
+            _loading?.Dispose();
+            _devMap?.Dispose();
         }
 
         #region Binding
@@ -97,6 +103,7 @@ namespace DeadAlive.UI
             _inventory = go.GetComponent<PlayerInventory>();
             _player.Input.InventoryPressed += ToggleInventory;
             _player.Input.PausePressed += OnPausePressed;
+            _player.Input.MapPressed += OnMapPressed;
             _inventory.ClientInventoryChanged += OnInventoryChanged;
             _inventory.ClientContainerOpened += OnContainerOpened;
             _inventory.ClientContainerClosed += OnInventoryChanged;
@@ -114,6 +121,7 @@ namespace DeadAlive.UI
             {
                 _player.Input.InventoryPressed -= ToggleInventory;
                 _player.Input.PausePressed -= OnPausePressed;
+                _player.Input.MapPressed -= OnMapPressed;
             }
             if (_inventory != null)
             {
@@ -159,9 +167,17 @@ namespace DeadAlive.UI
             }
         }
 
+        private void OnMapPressed()
+        {
+            if (_pauseOpen || _deathOpen || _inventoryOpen) return;
+            _devMap.SetOpen(!_devMap.IsOpen);
+            _crosshair.EnableInClassList("hidden", _devMap.IsOpen);
+        }
+
         private void OnPausePressed()
         {
             if (_deathOpen) return;
+            if (_devMap.IsOpen) { _devMap.SetOpen(false); _crosshair.RemoveFromClassList("hidden"); return; }
             if (_inventoryOpen) { SetInventory(false); return; }
             SetPause(!_pauseOpen);
         }
@@ -185,6 +201,7 @@ namespace DeadAlive.UI
             if (_deathOpen) return;
             SetInventory(false);
             SetPause(false);
+            if (_devMap.IsOpen) { _devMap.SetOpen(false); _crosshair.RemoveFromClassList("hidden"); }
             _deathOpen = true;
             _deathCause.text = cause;
             var tod = TimeOfDayManager.Instance;
@@ -239,6 +256,8 @@ namespace DeadAlive.UI
         private void Update()
         {
             _inventoryView.Tick();
+            _loading.Tick();
+            _devMap.Tick();
             UpdateMessages();
             if (_player == null) return;
             UpdateStats();

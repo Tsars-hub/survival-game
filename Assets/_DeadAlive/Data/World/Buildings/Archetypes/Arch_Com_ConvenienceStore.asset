@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b395f0dd14f8d1843a6475ebad3cbd22, type: 3}
+  m_Name: Arch_Com_ConvenienceStore
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingArchetype
+  id: Com_ConvenienceStore
+  zones: 2
+  widthRange: {x: 12, y: 16}
+  depthRange: {x: 10, y: 14}
+  floors: {x: 1, y: 1}
+  floorHeight: 3.4
+  program:
+  - type: {fileID: 11400000, guid: 1e76c69876d66644bb81d8824a716002, type: 2}
+    minArea: 4
+    weight: 6
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 2079a8ee7cb25a64499257a5278039c7, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 1
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 49305664867708046bc00bd7ee763367, type: 2}
+    minArea: 4
+    weight: 0.6
+    required: 1
+    floor: 0
+  roof: 0
+  openPlan: 0
+  wideFrontDoor: 0
+  windowDensity: 3
+  backDoorChance: 1
+  parapet: 1
+  zombieWeight: 6
+  spawnWeight: 1.5
+  wallColors:
+  - {r: 0.55, g: 0.35, b: 0.3, a: 1}
+  - {r: 0.62, g: 0.45, b: 0.38, a: 1}
+  - {r: 0.7, g: 0.68, b: 0.62, a: 1}

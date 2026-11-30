@@ -36,6 +36,53 @@ namespace DeadAlive.World
 
         public void Run(List<SettlementData> settlements)
         {
+            int firstStreet = _layout.roads.Count; // network roads (with crossings) come first and are never modified
+            RunLayouts(settlements);
+            TrimStreets(firstStreet);
+        }
+
+        /// <summary>
+        /// Keeps only street sections that serve lots (a lot within <see cref="StreetKeepRadius"/>), so grids don't
+        /// sprawl past the built-up area. Runs after all layouts, when the road spatial buckets are no longer needed.
+        /// </summary>
+        private void TrimStreets(int firstStreet)
+        {
+            const float StreetKeepRadius = 34f;
+            var kept = new List<RoadPath>();
+            for (int r = firstStreet; r < _layout.roads.Count; r++)
+            {
+                var road = _layout.roads[r];
+                if (road.cls != RoadClass.Street) { kept.Add(road); continue; }
+                int n = road.points.Count;
+                var keep = new bool[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float2 p = road.points[i].xz;
+                    foreach (long key in BucketKeys(p, StreetKeepRadius))
+                    {
+                        if (!_lotBuckets.TryGetValue(key, out var list)) continue;
+                        foreach (int li in list)
+                            if (math.distance(_lots[li].c, p) <= StreetKeepRadius + math.cmax(_lots[li].h)) { keep[i] = true; break; }
+                        if (keep[i]) break;
+                    }
+                }
+                // Pad each kept run by one point so streets reach the last lot.
+                var padded = (bool[])keep.Clone();
+                for (int i = 0; i < n; i++) if (keep[i]) { if (i > 0) padded[i - 1] = true; if (i < n - 1) padded[i + 1] = true; }
+                List<float3> run = null;
+                for (int i = 0; i <= n; i++)
+                {
+                    if (i < n && padded[i]) { (run ??= new List<float3>()).Add(road.points[i]); continue; }
+                    if (run != null && run.Count >= 3) kept.Add(new RoadPath { cls = road.cls, width = road.width, fromNode = -1, toNode = -1, points = run });
+                    run = null;
+                }
+            }
+            _layout.roads.RemoveRange(firstStreet, _layout.roads.Count - firstStreet);
+            _layout.roads.AddRange(kept);
+        }
+
+        private void RunLayouts(List<SettlementData> settlements)
+        {
             foreach (var s in settlements)
             {
                 var rng = new DeterministicRandom(StableHash.Combine(_seed, (uint)(s.id + 1) * 2654435761u));

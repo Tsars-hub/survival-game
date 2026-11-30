@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b395f0dd14f8d1843a6475ebad3cbd22, type: 3}
+  m_Name: Arch_Com_Office
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingArchetype
+  id: Com_Office
+  zones: 2
+  widthRange: {x: 14, y: 20}
+  depthRange: {x: 12, y: 16}
+  floors: {x: 2, y: 3}
+  floorHeight: 3.3
+  program:
+  - type: {fileID: 11400000, guid: e89b794e2b5bc2d458e54e84ad8594c8, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 1
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 1
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 1
+  - type: {fileID: 11400000, guid: b1bf0df6fb667374b9f46c680512a60f, type: 2}
+    minArea: 4
+    weight: 2
+    required: 1
+    floor: 1
+  - type: {fileID: 11400000, guid: 49305664867708046bc00bd7ee763367, type: 2}
+    minArea: 4
+    weight: 0.8
+    required: 1
+    floor: 1
+  roof: 0
+  openPlan: 0
+  wideFrontDoor: 0
+  windowDensity: 3.5
+  backDoorChance: 0.8
+  parapet: 1
+  zombieWeight: 8
+  spawnWeight: 1
+  wallColors:
+  - {r: 0.6, g: 0.62, b: 0.64, a: 1}
+  - {r: 0.7, g: 0.68, b: 0.62, a: 1}

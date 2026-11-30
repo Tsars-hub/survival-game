@@ -270,6 +270,8 @@ public enum Rarity { Common, Uncommon, Rare, VeryRare, Legendary }
 
 ## Part A – Full Roadmap (each milestone gets its own detailed plan)
 
+> Detailed plans for **M3–M12** (phased a/b, cross-cutting tracks, decisions: driver-authoritative vehicles, skills + books, treatable infection, AI-generated + custom art) are in `Assets/Plans/dead-alive-m3-m12.md`.
+
 | # | Milestone | Main content | Depends on |
 |---|---|---|---|
 | **M1** | **Foundation & Vertical Slice** | Networking (host/client/dedicated), FP/TP controller, all 8 base survival stats, grid inventory + weight, items, interaction, doors, looting, melee, basic zombies (shambler/runner, sight/sound), procedural terrain + biomes + streaming, one test town, day/night, save/load, HUD/inventory/menus | – |
@@ -413,7 +415,16 @@ Split into **M2a (playable core)** and **M2b (crossings, roadside and POI librar
 
 **Runtime smoke test (Play Mode, seed 1234):** layout built on the host in ~0.93 s, world systems spawned, player spawned, settlements spawned and NavMesh baked, 0 errors/warnings. A full end-state report couldn't be collected because the editor stops ticking while unfocused (Domain Reload is disabled, so the standard bootstrap test can't run).
 
-**Next:** A7 (runtime building generator + socket prefabs), then A8 (multi-tile settlement activation, chunked NavMesh, ZombieDirector bounds), A9 (layout replication/persistence). Clients currently still regenerate the layout locally from the seed (A9 adds server-sent layouts). M1 saves (e.g. "World 1") will regenerate with the new M2 world from their seed; player positions are not yet re-validated (A9).
+**Done since (A7–A9), EditMode tests 35/35:**
+- A7 `Buildings/GreyboxMeshKit`, `BuildingKit`, `BuildingLibrary`, `FloorPlanner` (weighted room split, switch-back stairwell, walls from adjacency, door spanning tree, windows, furniture clear of doorways), `BuildingGenerator` (combined meshes per material, box colliders, socket prefabs in deterministic order, ramps, flat/parapet/gable roofs, LOD shell), `BuildingFactory` (time-sliced, 4 ms/frame, stable IDs). Editor: `Dead Alive/Setup/Generate Building Assets` (`BuildingAssetsSetup`: door + 22 container socket prefabs + bed, 13 greybox props, 21 room types, **20 first-wave archetypes**, 9 new loot tables). ~1.7 ms per building; a 116-building city builds in ~0.2 s total. M1 house prefabs kept at low weight. *Deferred:* refactoring the editor `PrefabSetup.Builder` onto `GreyboxMeshKit` (only affects the 4 M1 prefabs).
+- A8 `SettlementStamper`: activation by player distance to settlement **bounds** (650 m in / 850 m out) when any overlapping tile is loaded; NavMesh per settlement sized to bounds, baked after all lots are built and **re-baked as more tiles stream in** (256 m chunks were dropped: separate NavMeshData don't stitch). `ZombieDirector`: bounds activation + spawns at lots within 140 m of the closest player. `FindSpawnPoint`: rural, beside a road, 300–900 m from towns/cities, never inside settlements (20/20 valid).
+- A9 `WorldLayoutService` (load `Worlds/{name}/layout.dalayout` or generate on a worker thread, then save + cache), `WorldLayoutSync` (3 KB chunks over named messages, hash verification, stall retry), `WorldState` (replicates layout hash/size; clients use `LayoutCache` or download), `GameEvents.LayoutProgress`, `PlayerSpawnManager` re-validates restored positions (old saves with regenerated layouts, underwater, far from ground). **Play Mode verified:** single player ready 1.8 s after start, layout saved, rural spawn on ground, settlements building via the factory, 0 errors. *Not yet verified:* the client download path (needs a 2-player MPPM session).
+
+**Done since (A10–A11), EditMode tests 36/36:**
+- A10 `WorldPreviewWindow` rebuilt on `WorldLayoutBuilder` + `WorldMapRenderer`: inputs foldout, seed/size/resolution, overlay toggles, per-stage timings, road km by class, bridges/culverts, settlements by type (lots, zombie budgets), building mix, warnings, **settlement zoom** (region rendering, Burst `RegionHeightJob`, ~0.35 s), hover info, PNG export. New menu `Dead Alive/Setup/Generate All M2 Assets`. Found and fixed via the zoom view: city/town street grids sprawled past the built-up area → `SettlementLayouter.TrimStreets` keeps only street sections within ~34 m of a lot (layout 266 → 233 KB).
+- A11 `Map` input action (M) + `PlayerInputHandler.MapPressed`; UI Toolkit `loadingOverlay` (`LoadingOverlayView`: layout generation/download progress → "Generating terrain" → hides when the ground under the local player is built) and dev-only `mapOverlay` (`DevMapView`: world render cached per layout hash, live player marker, hover settlement info; editor/development builds only); settlement entrance signs (`SettlementSigns`, greybox post + board + legacy `TextMesh` – TMP Essentials are not imported). New test `TerrainCompositionTests` (jobified heightmap vs `TerrainComposer` within 0.5 m – Burst fast-math differs ~0.13 m from managed – and exact tile seams). **Play Mode verified:** loading overlay shown, hidden 0.7 s after spawn, signs built, 0 errors. *Perf numbers:* layout ~1.0 s (worker thread), ~1.7 ms per building, map renders ~0.3 s. *Not yet measured:* in-game FPS walking through a city with 30 zombies (needs a focused manual Play Mode session).
+
+**Next:** **A12 (dense layered forests, trails)**, **A13 (building catalog second wave, required sets, superblocks)**. M2b: B1–B8. Still open from earlier: 2-player MPPM check of the layout download.Clients currently still regenerate the layout locally from the seed (A9 adds server-sent layouts). M1 saves (e.g. "World 1") will regenerate with the new M2 world from their seed; player positions are not yet re-validated (A9).
 
 **Decisions taken with the user:**
 | Topic | Decision |
@@ -423,6 +434,8 @@ Split into **M2a (playable core)** and **M2b (crossings, roadside and POI librar
 | Network model | **Server sends the layout.** The server generates a `WorldLayout` blob, compresses it and streams it to clients, which cache it on disk. Clients still generate heightmaps and meshes locally from seed + layout. |
 | Buildings | **Hybrid**: a runtime modular generator for generic buildings, with handmade greybox prefabs for special POIs (existing ConvenienceStore/Garage, plus the M2b POI library). |
 | Density | **Dense / DayZ-like** (see `SettlementDensityProfile` values below). |
+| Forests (added) | **Dense + layered**: forest cores at ~250–400 trees/ha with clustering noise (thick stands, clearings, edges), multiple species and size classes, an undergrowth layer (bushes, saplings, ferns, deadfall, boulders) and grass detail. Footpath/forest trails cut through. Tree LOD/billboards + instanced undergrowth keep 60 FPS. See "Forests" below and step **A12**. |
+| Building catalog (added) | **All four categories**: residential & rural variety, commercial & retail, civic & services, industrial & infrastructure (~60 building types). Generic types are generated (A7 + A13), landmark/complex ones are handmade POIs (B5, B8), and infrastructure that needs terrain features (railway, harbor, dam, quarry, lumber mill) gets its own layout stage (B7). See "Building catalog" below. |
 
 ## Project Overview (M2 delta)
 Same as the M1 Project Overview above (Dead Alive, PC + dedicated server, URP, 1920×1080, greybox-first). M2 turns the single test town into a **believable, navigable 8×8 km region**. Rivers run downhill to lakes and the sea, a road hierarchy links ~100–140 settlements, and every building is enterable and lootable.
@@ -573,6 +586,7 @@ public sealed class BuildingFactory { public void Enqueue(SettlementData s, int 
 | Farm | 30–40 | 3–6 + fields | 0 | 1–2 | Dirt |
 | Remote | 40–60 | 1–2 (cabin, tower, camp) | 0 | 0–1 | Dirt / none |
 Expected total: ~1,300–1,800 buildings and a ~150–350 KB compressed layout.
+Added special sites (A13/B7/B8): trailer parks 3–5, campgrounds 3–5, lumber camps 1–2, quarries 1–2, harbor 1 (coastal town), military bases 1–2, prison 1, power plant 1, water works 1, rail stations 3–6 – roughly +150–250 buildings and +40–80 KB layout (railway paths included).
 
 ### Hydrology details
 - Grid 32 m (257×257). **Priority-flood with epsilon** (Barnes et al. 2014), seeded from ocean border cells, fills depressions. Filled cells deeper than `lakeMinDepth` (3 m) and larger than `lakeMinArea` (0.04 km²) become **lakes**. Other fills are drained.
@@ -593,11 +607,50 @@ Expected total: ~1,300–1,800 buildings and a ~150–350 KB compressed layout.
 - **Industrial:** warehouses and a factory hall on a large flattened yard with a perimeter fence (greybox) and container props.
 - **Remote:** single lot (cabin, ranger tower, hunting stand, campsite).
 - Grading uses **per-lot `FlattenRect`s** with small falloff and streets graded as `Street` roads. Towns can sit on gentle slopes (terraced look) instead of one big flat disc.
+- **Large & required buildings first (added with the catalog):** before the normal frontage slots, the layouter places each settlement's *required set* (see "Building catalog → distribution") on **superblock lots** (merging 1–4 grid blocks for malls, hospitals, schools with yards, prisons, rail yards). Normal lots then fill the remaining frontage. Lot sizes come from the archetype footprint ranges, not a fixed size.
+- **Special sites (new site kinds, appended to `SettlementType` so existing saves stay valid):** `TrailerPark`, `Campground`, `LumberCamp` (forest edge), `Quarry` (mountain foot), `Harbor` (coast, attached to a town), `MilitaryBase`, `Prison` (remote, walled), `PowerPlant`/`WaterWorks` (near rivers/lakes), `RailStation` (on the B7 railway). Each has a `SettlementTypeSpec` entry (count, radius, relief, spacing, tier, zombie density, road link) in the density profile.
 
-### Archetypes for M2a (generated)
-`Res_SmallHouse`, `Res_MediumHouse`, `Res_TwoStoryHouse`, `Res_Apartment` (2–4 floors, stairwell), `Com_Shop`, `Com_Supermarket`, `Com_Office`, `Ind_Warehouse`, `Ind_FactoryHall`, `Farm_Farmhouse`, `Farm_Barn`, `Farm_Shed`, `Rem_Cabin`, `Rem_RangerTower`.
-RoomTypes: Kitchen, Living, Bedroom, Bathroom, Hallway, Storage, ShopFloor, Office, WarehouseFloor, Barn, Utility.
-New loot tables (items limited to the existing 26 for now): `Apartment_Kitchen`, `Office_Desk`, `Warehouse_Shelf`, `Farm_Barn`, `Cabin_Shelf`, `Industrial_Toolbox`.
+### Building catalog (all four categories, ~60 types)
+**G** = generated archetype (A7 first wave, A13 second wave) · **P** = handmade greybox POI prefab (B5/B8) · **I** = infrastructure site with its own layout stage (B7).
+
+| Category | Building types |
+|---|---|
+| **Residential** | G: small house, medium house, two-story house, bungalow, duplex, row/terraced houses (attached lots), apartment block (2–4 floors), apartment tower (5–8 floors, city core), mansion (large lot with garage), mobile home (trailer park clusters), cabin, hunting lodge |
+| **Rural & farm** | G: farmhouse, barn, machine shed, stable, chicken coop, greenhouse frame, farm stand · P: grain silo + elevator, windmill/water tower |
+| **Commercial & retail** | G: convenience store, supermarket, hardware store, pharmacy, clothing store, restaurant/diner, bar/pub, office building, bank (vault room, locked), motel (row of rooms + office), hotel (multi-floor corridors) · P: gas station (pumps, canopy), auto repair shop (service bays, lift), gun store (barred, armory loot), shopping mall (city superblock), car dealership |
+| **Civic & services** | G: post office, library (book loot – M3), town hall, church (+ cemetery yard), daycare · P: school (classrooms, gym, yard), clinic, hospital (multi-floor, wards, surgery, morgue – city), police station (cells, armory), fire station (bays, trucks), prison (walled compound, cell blocks, guard towers), military base parts (barracks, depot, checkpoint, helipad), radio station |
+| **Industrial & infrastructure** | G: warehouse, factory hall, workshop, storage depot, cold storage · I: lumber mill (log piles, saws, forest edge), quarry (terraced terrain cut, crusher), power plant + substation (M9 hook), water treatment plant (river/lake), train station + rail yard (on the railway), harbor/docks (coast: piers, cranes, containers, boats – M8 stretch), dam (lake outflow on a river), fuel depot (tanks), radio/cell tower, lighthouse |
+| **Leisure & outdoor** | G: campground (cabins, toilets, tents), ranger station, gas-station-motel combo on highways · P: sports field/stadium (city), playground/park props, fire lookout tower |
+
+**Generator features needed for the catalog (A7 + A13):** multi-floor up to 8 floors with stairwells (and a non-functional elevator shaft), L/U/T footprints and wings, double-loaded corridors with repeated rooms (motel, hotel, school wing, hospital ward, cell block), large-span open halls with roof trusses (warehouse, factory, barn, gym), attached row lots (shared side walls), wide openings (garage/service bays, barn doors), locked special rooms (bank vault, armory, pharmacy back room – M3 lock system), roof variants (flat with parapet, gable, hip, sawtooth for factories), facade variants (siding, brick, concrete, corrugated metal tints), porches/balconies/fire escapes, fenced yards and parking lots as lot dressing.
+
+**Distribution rules (`BuildingDistribution` SO, per settlement type and zone):**
+| Settlement | Required set (placed first, superblocks where needed) | Weighted filler |
+|---|---|---|
+| City | hospital, police station, fire station, school ×2, mall, hotel, bank, library, church, town hall, post office, gas station ×2, auto repair, supermarket ×2, office ×4–8, apartment towers ×3–6, train station (if railway) | apartments, row houses, shops, restaurants, bars, pharmacies, clothing, hardware, motels on the edge |
+| Town | police or sheriff, clinic, school, church, gas station, supermarket or convenience store, diner, post office | houses, duplexes, shops, bar, hardware, pharmacy, auto repair, motel on highway entrances |
+| Hamlet | church or chapel (50 %), convenience store (40 %), gas station if on a highway | houses, mobile homes, barns |
+| Industrial | 1 anchor by terrain: lumber mill (forest), quarry (mountain), factory (default), power plant/water works (river) | warehouses, workshops, storage depots, cold storage, fuel tanks |
+| Farm | farmhouse | barn, machine shed, stable, coop, greenhouse, silo |
+| Remote | 1 of: cabin, hunting lodge, ranger station, fire lookout, radio tower | – |
+| Special sites | trailer park (8–20 mobile homes), campground, prison, military base, harbor, rail station | – |
+
+**Room types (expanded):** Kitchen, Living, Bedroom, Bathroom, Hallway, Storage, ShopFloor, Stockroom, Office, Classroom, Gym, Ward, Surgery, Morgue, Cell, Armory, Vault, Garage/Bay, WarehouseFloor, Workshop, Barn, Utility, Lobby, Restaurant/Kitchen-pro, Bar, Chapel, Library stacks.
+
+**Loot tables (expanded, ~35 new):** per room/building: `Pharmacy_Shelf`, `Pharmacy_BackRoom`, `Hardware_Shelf`, `GunStore_Rack`, `Clothing_Rack`, `Restaurant_Kitchen`, `Bar_Counter`, `Office_Desk`, `Bank_Vault`, `Motel_Room`, `Hotel_Room`, `School_Classroom`, `School_Gym`, `Library_Stacks` (books – M3), `Hospital_Ward`, `Hospital_Surgery`, `Police_Office`, `Police_Armory`, `Fire_Station`, `Prison_Cell`, `Prison_Guard`, `Military_Barracks`, `Military_Depot`, `Mechanic_Bay` (vehicle parts – M7), `Farm_Barn`, `Farm_Seeds` (M9), `Lumber_Mill`, `Quarry_Office`, `Warehouse_Shelf`, `Factory_Floor`, `Harbor_Container`, `Rail_Freight`, `Campground`, `Cabin_Shelf`, `Apartment_Kitchen`. Items beyond the current 26 are added by M3+ (tables reference IDs; validators warn about missing items until then).
+
+**Zombie flavor hooks:** each archetype/POI can list a zombie outfit set (police, medic, worker, inmate, soldier, firefighter) used by `ZombieDirector` when spawning near that lot. Greybox = tint; real outfits arrive in M12.
+
+### Forests (dense + layered)
+- **Canopy density function** (pure, deterministic, Burst-compatible, part of `TerrainComposer`): `density = biomeBase × clusterNoise(1/350 m, 3 oct) × moistureFactor × edgeFalloff × (1 − clearingMask)`. Forest biome cores reach **250–400 trees/ha**; edges thin out over 40–80 m; clearings (meadows) and old burn scars give natural openings. Swamps get sparse twisted trees, mountains get thinning conifers up to the tree line (~520 m).
+- **Placement:** per tile, jittered-grid Poisson approximation with 4 m cells (cell skipped by density roll), species-specific min spacing, size classes (sapling 15 %, young 35 %, mature 50 %) as width/height scale bands. Same masks as today (roads, rivers, lots, fields, water), plus **trails**.
+- **Species (greybox now, art in M12):** pine, spruce, fir, birch, oak, beech, maple, dead snag, swamp willow; per-biome species weights in `BiomeDefinition` (extended: `speciesWeights`, `densityRange`, `undergrowthDensity`, `grassDensity`).
+- **Undergrowth layer:** bushes, saplings, ferns, deadfall logs, stumps, boulders via a new `VegetationScatterProvider` (`ITileContentProvider`): rendered with GPU instancing (`Graphics.RenderMeshInstanced` per tile batch), **colliders only for logs/boulders and only within ~60 m of a player** (pooled). Ferns/bushes have no colliders but slow movement slightly and add rustle noise when passed through (hooks for M3/M4).
+- **Grass detail:** Terrain detail layers (instanced mesh details) by biome and splat, excluded from roads/lots/water; `detailObjectDistance` ≈ 100–120 m, density scaled by quality setting.
+- **Trails:** a new `RoadClass.Trail` (1.5–2.5 m, splat-only footpaths) connecting remote sites, hamlets, campgrounds and lookouts through forests; trees and undergrowth are masked along trails (also the future routes for bikes/ATVs in M7).
+- **AI & gameplay:** perception queries sample the same density function along the sight ray (no raycasts against bushes): dense forest reduces zombie/animal sight range and increases player stealth; open clearings do the opposite. Vehicles (M7) are blocked by mature trunks but can flatten saplings/bushes (stretch).
+- **Performance:** tree LODGroups (LOD0–LOD2) + Terrain billboards beyond 120–150 m, `treeDistance` 900 m (quality-scaled), max ~25k tree instances per tile; budget check: client load radius with 9–16 tiles ≤ 250k trees total and ≤ 3 ms CPU for vegetation culling. Server never renders vegetation; it keeps tree colliders only within `serverLoadRadius` tiles.
+- **Persistence:** forests are a pure function of seed + layout (nothing stored); felled trees and cleared undergrowth (M6) are saved as per-tile removal sets.
 
 ### Networking & persistence
 - `WorldLayoutService` (server): when the world starts, loads `Worlds/{name}/layout.dalayout` if present (so **existing worlds keep their layout after generator updates**). Otherwise it generates on a worker thread and saves. It computes `contentHash` (xxHash64/FNV-1a 64 over the uncompressed bytes).
@@ -683,6 +736,25 @@ New loot tables (items limited to the existing 26 for now): `Apartment_Kitchen`,
 2. Perf pass: layout gen < 3 s on the server (dense), tile build main-thread work < 8 ms per frame, building factory ≤ 4 ms per frame, 60 FPS walking through a city with 30 zombies.
 3. Update the EditMode world-gen determinism tests to use `TerrainComposer` with a layout.
 
+**A12 – Dense, layered forests** (Dependency: A3, A5; can run in parallel with A7–A9)
+1. Extend `BiomeDefinition` (`densityRange`, `speciesWeights`, `undergrowthDensity`, `grassDensity`, `treeLine`) and `WorldGenSettings` (cluster/clearing noise params, tree prefab list with species + size class); new greybox tree prefabs (pine, spruce, fir, birch, oak, beech, maple, dead snag, willow) with LODGroups and trunk-only capsule colliders; regenerate via `WorldAssetsSetup`.
+2. `TerrainComposer.ForestDensity(x, z)` (Burst) + use it in `TerrainTile.PlaceTrees` (4 m jittered grid, species spacing, size classes). Move tree placement into a Burst job (candidate generation + masks) with the main thread only filling `TreeInstance[]`.
+3. `RoadClass.Trail` in the road network (A5 extension): connect remote sites/campgrounds/lookouts and some hamlet pairs through forest with low-cost A* (slope-tolerant), splat-only, masks trees and undergrowth. Layout format version bump (+ round-trip test update).
+4. `VegetationScatterProvider` (`ITileContentProvider`): deterministic undergrowth per tile (bushes, saplings, ferns, logs, stumps, boulders) rendered with GPU instancing; pooled colliders for logs/boulders near players; removal-set hook for M6.
+5. Grass detail layers on terrain tiles (detail prototypes per biome; density from splat/biome, masked like trees).
+6. `VegetationQuery.SightOcclusion(from, to)` (samples density along the ray) for zombie/animal perception and player stealth; `ZombiePerception` uses it.
+7. Map renderer: forest canopy tint; World Preview overlay for density.
+8. Tests: EditMode – density within 250–400/ha in sampled forest cores, < 40/ha in plains, no trees on roads/trails/lots/water, determinism per tile; perf autotest – fixed flight path through forest at 60 FPS, vegetation CPU ≤ 3 ms.
+
+**A13 – Building catalog, second wave** (Dependency: A7)
+- A7 ships the first wave of generated archetypes (houses, bungalow, duplex, row houses, apartment block, mobile home, cabin, convenience store, supermarket, hardware, pharmacy, diner, office, warehouse, factory hall, farmhouse, barn, machine shed).
+1. Generator features: L/U/T footprints and wings, double-loaded corridors with repeated room modules, up to 8 floors (stairwell + elevator shaft), large-span halls with trusses, attached row lots, service-bay/barn openings, locked special rooms (vault/armory/back room), roof variants (parapet/gable/hip/sawtooth), facade materials, porches/balconies/fire escapes, yard/parking dressing.
+2. Remaining generated archetypes: apartment tower, mansion, hunting lodge, stable, chicken coop, greenhouse, farm stand, clothing store, bar, bank, motel, hotel, post office, library, town hall, church + cemetery, daycare, workshop, storage depot, cold storage, campground buildings, ranger station.
+3. `BuildingDistribution` SO + layouter support for required sets, superblocks and the special site kinds (trailer park, campground layouts generated here; the others in B7/B8).
+4. Expanded room types, socket prefabs and the ~35 loot tables (validators allow not-yet-existing items with a warning).
+5. Zombie outfit-set hook per archetype (tint in greybox).
+6. Tests: every archetype generates for 20 seeds without errors, all rooms reachable (door graph), stairwells connect all floors, corridor buildings have ≥ 2 exits, required sets present in every city/town of 5 seeds.
+
 ### Part M2b – Crossings, roadside & POI library
 
 **B1 – Proper bridges** (Dependency: A5): types by span (culvert < 6 m, beam ≤ 40 m, truss/arch > 40 m), piers spaced by span, approach ramps, guard rails, deck colliders; NavMesh coverage across decks; road A* bridge-angle constraint refined.
@@ -693,9 +765,24 @@ New loot tables (items limited to the existing 26 for now): `Apartment_Kitchen`,
 
 **B4 – Roadside content** (Dependency: A5, A8): `RoadsideProp` placements in the layout. Car wrecks (greybox, lootable trunk/glovebox containers via sockets), abandoned traffic jams on highways near cities, police roadblocks at town entrances, military checkpoints at city entrances (tier 3 loot), guard rails on steep sections, road signs with settlement names and distances. New loot tables: `Car_Trunk`, `Car_Glovebox`, `Roadblock_Police`, `Checkpoint_Military`.
 
-**B5 – POI library** (Dependency: A6, A7): `PoiDefinition` SO (prefab or archetype, placement rules: biome, slope, near road/river/coast, min spacing, count range, tier, zombie budget). 12–15 greybox POIs: gas station, police station, clinic, fire station, church, school, radio tower, ranger station, hunting cabin, campsite, lighthouse (coast), water tower, power substation (M9 hook), military camp (tier 3), helicopter crash site (static; dynamic in M10). New loot tables: `Police`, `Clinic`, `Fire`, `Military`, `GasStation`, `School`.
+**B5 – POI library** (Dependency: A6, A7, A13): `PoiDefinition` SO (prefab or archetype, placement rules: biome, slope, near road/river/coast/forest, min spacing, count range, tier, zombie budget, outfit set). Handmade greybox POIs (~20): gas station, auto repair shop, gun store, car dealership, school, clinic, police station, fire station, radio station, radio/cell tower, fire lookout tower, grain silo + elevator, windmill/water tower, lighthouse (coast), fuel depot, sports field, playground/park sets, military checkpoint, helicopter crash site (static; dynamic in M10). New loot tables as listed in the catalog.
 
-**B6 – Integration & DoD pass** (Dependency: B1–B5): tuning, perf re-check, MPPM multiplayer verification, documentation update of this plan's status section.
+**B7 – Infrastructure sites with terrain features** (Dependency: A2, A5, A13)
+1. **Railway:** one main line (plus 1–2 branches) connecting both cities and 2–4 towns: A* on the cost grid with a much stricter grade (≤ 2.5 %) and large curve radius, graded corridor via `TerrainComposer` (new `RailPath` in the layout, format bump), rail ribbon/sleeper meshes per tile, level crossings with roads, rail bridges (B1 types), short tunnels when `enableTunnels`. Train stations (POI) + rail yards (freight wagons as lootable containers, `Rail_Freight`) in cities/towns on the line; derailed train set pieces along the line.
+2. **Harbor:** for a coastal town (or a new coastal hamlet), flatten a waterfront strip, piers/docks meshes extending over the sea, cranes, container stacks (lootable `Harbor_Container`), warehouses, boats as props (M8 stretch: usable boats).
+3. **Dam:** at the outflow of the largest lake on a river: dam wall mesh across the valley, spillway, control building (M9 hydro-power hook), raises/keeps the lake level (hydrology stage adds the dam before river extraction).
+4. **Quarry:** terraced pit carved into a mountain foot (negative `FlattenRect` terraces), crusher/conveyor props, office, haul road (Dirt).
+5. **Lumber mill / lumber camp:** at a forest edge: log piles, saw building, cleared yard; logging roads (Dirt) into the forest with cut areas (stumps, tree removal masks from A12).
+6. **Power plant & substation, water treatment plant:** near rivers/lakes; pylons along roads (prop line) feeding towns (visual + M9 grid hook).
+7. Tests: railway grade ≤ 2.5 % and connected stations, harbor piers over water and walkable, dam spans the valley and lake level stays consistent, quarry terraces have no steep seams, lumber mill clearing masks trees.
+
+**B8 – Large landmark POIs & special sites** (Dependency: A13, B5)
+1. City landmarks (handmade, superblock): **hospital** (3–5 floors, wards, surgery, morgue, roof helipad), **shopping mall** (2 floors, atrium, anchor stores, parking), **prison** (walled compound, cell blocks, yard, guard towers, armory, gate – remote special site), **military base** (barracks, depot, motor pool, helipad, perimeter fence, checkpoints – tier 3), **stadium/sports field** (city outskirts).
+2. Special-site layouts: trailer park, campground, harbor town, rail yard, lumber camp, quarry, prison, military base (density profile entries).
+3. Environmental storytelling stubs (barricaded hospital entrance, overrun checkpoint, evacuation camp tents) as prop sets referenced by POIs (decay variants in M12).
+4. Tests: every landmark navigable (NavMesh connectivity from entrance to all rooms), placement rules respected on 10 seeds, loot tiers correct.
+
+**B6 – Integration & DoD pass** (Dependency: B1–B5, B7, B8): tuning, perf re-check (dense forests + full catalog in a city), MPPM multiplayer verification, documentation update of this plan's status section.
 
 ---
 
@@ -725,9 +812,9 @@ New loot tables (items limited to the existing 26 for now): `Apartment_Kitchen`,
 - Zombies spawn near you in a large city (not only at the center), path through streets, can't pass closed doors.
 - World preview: 10 random seeds produce plausible maps (no failed placements; warnings logged when the profile is relaxed).
 
-**Definition of done for M2a:** start a new world, see rivers running to lakes and the sea, follow a road from a farm to a hamlet to a town to a city, loot procedurally generated houses, shops, apartments and warehouses, fight zombies across the city, cross rivers via fords or simple bridges, save and reload with an identical world, and have a second player join and download the same layout.
+**Definition of done for M2a:** start a new world, see rivers running to lakes and the sea, walk through **dense, layered forests with clearings and trails**, follow a road from a farm to a hamlet to a town to a city, loot procedurally generated buildings of **~40 generated types** (houses, apartments, towers, motels, schools-wings, shops, pharmacies, banks, libraries, churches, warehouses, factories, farm buildings…), find each town's required set (police/clinic/school/church/gas station/store), fight zombies across the city, cross rivers via fords or simple bridges, save and reload with an identical world, and have a second player join and download the same layout – at 60 FPS.
 
-**Definition of done for M2b:** proper bridges and intersections, roadside wrecks and roadblocks with loot, 12+ POI types placed by rule, and optional tunnels behind a flag, all verified in multiplayer.
+**Definition of done for M2b:** proper bridges and intersections, roadside wrecks and roadblocks with loot, ~20 handmade POIs and the landmark sites (hospital, mall, prison, military base, stadium), a railway with stations and rail yards, a harbor, a dam, a quarry and a lumber mill, and optional tunnels behind a flag, all verified in multiplayer.
 
 ---
 

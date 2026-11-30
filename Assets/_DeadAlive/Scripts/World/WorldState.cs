@@ -5,8 +5,9 @@ using UnityEngine;
 namespace DeadAlive.World
 {
     /// <summary>
-    /// In-scene NetworkObject that replicates the world seed. Every peer regenerates the identical world locally;
-    /// only the seed and gameplay deltas cross the network.
+    /// Network systems object that replicates the world seed and the hash of the server's <see cref="WorldLayout"/>.
+    /// The server loads or generates the layout (<see cref="WorldLayoutService"/>); clients use their cached copy or
+    /// download it (<see cref="WorldLayoutSync"/>). Every peer then builds terrain/meshes locally from the layout.
     /// </summary>
     public class WorldState : NetworkBehaviour
     {
@@ -20,11 +21,19 @@ namespace DeadAlive.World
         private readonly NetworkVariable<int> _seed = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _worldSize = new NetworkVariable<int>(8192);
         private readonly NetworkVariable<bool> _configured = new NetworkVariable<bool>();
+        private readonly NetworkVariable<ulong> _layoutHash = new NetworkVariable<ulong>();
+        private readonly NetworkVariable<int> _layoutSize = new NetworkVariable<int>();
         private bool _initialized;
+        private WorldLayoutService _service;
+        private readonly WorldLayoutSync _sync = new WorldLayoutSync();
+        private float _nextProgress;
 
         public static WorldState Instance { get; private set; }
         public int Seed => _seed.Value;
         public bool IsWorldInitialized => _initialized;
+        public ulong LayoutHash => _layoutHash.Value;
+        /// <summary>Server: true when the layout was generated now for a world that already had a save (old saves).</summary>
+        public bool LayoutRegeneratedForExistingWorld => _service != null && _service.GeneratedForExistingWorld;
 
         private void Awake() => Instance = this;
 
@@ -39,25 +48,77 @@ namespace DeadAlive.World
         public override void OnNetworkSpawn()
         {
             if (_generator == null) _generator = Services.Get<WorldGenerator>();
-            if (IsServer && !_configured.Value) ServerConfigure(GameSession.Settings.worldSeed, GameSession.Settings.worldSizeMeters);
-            if (_configured.Value) InitializeWorld();
-            else _configured.OnValueChanged += OnConfigured;
+            if (_generator == null) { Debug.LogError("[WorldState] No WorldGenerator found in the scene."); return; }
+            _sync.Register(NetworkManager, IsServer, () => _service != null && _service.IsReady ? (_service.Bytes, _service.Hash) : (null, 0UL));
+            if (IsServer)
+            {
+                if (!_configured.Value) ServerConfigure(GameSession.Settings.worldSeed, GameSession.Settings.worldSizeMeters);
+                _service = new WorldLayoutService();
+                _service.Start(_generator, _seed.Value, _worldSize.Value, GameSession.Settings.worldName, true);
+            }
+            else
+            {
+                _sync.ClientCompleted += OnLayoutDownloaded;
+                _layoutHash.OnValueChanged += OnLayoutHashChanged;
+                if (_layoutHash.Value != 0) OnLayoutHashChanged(0, _layoutHash.Value);
+            }
         }
 
-        public override void OnNetworkDespawn() => _configured.OnValueChanged -= OnConfigured;
-
-        private void OnConfigured(bool previous, bool value)
+        public override void OnNetworkDespawn()
         {
-            if (value) InitializeWorld();
+            _sync.Unregister();
+            _sync.ClientCompleted -= OnLayoutDownloaded;
+            _layoutHash.OnValueChanged -= OnLayoutHashChanged;
         }
 
-        private void InitializeWorld()
+        private void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsServer)
+            {
+                if (!_initialized && _service != null)
+                {
+                    if (_service.Poll())
+                    {
+                        _layoutHash.Value = _service.Hash;
+                        _layoutSize.Value = _service.Bytes.Length;
+                        InitializeWorld(_service.Layout);
+                    }
+                    else ReportProgress(_service.Stage, _service.Progress, false);
+                }
+                _sync.ServerPump();
+            }
+            else
+            {
+                _sync.ClientPump();
+                if (!_initialized && _sync.ClientBusy) ReportProgress("Downloading world layout", _sync.ClientProgress, true);
+            }
+        }
+
+        private void ReportProgress(string stage, float p, bool download)
+        {
+            if (Time.unscaledTime < _nextProgress) return;
+            _nextProgress = Time.unscaledTime + 0.2f;
+            GameEvents.RaiseLayoutProgress(stage, p, download);
+        }
+
+        private void OnLayoutHashChanged(ulong previous, ulong hash)
+        {
+            if (_initialized || hash == 0) return;
+            var cached = LayoutCache.TryLoad(hash);
+            if (cached != null) { Debug.Log($"[WorldState] Using cached layout {World.LayoutHash.ToHex(hash)}."); InitializeWorld(cached); }
+            else _sync.ClientRequest(hash);
+        }
+
+        private void OnLayoutDownloaded(WorldLayout layout, byte[] bytes) => InitializeWorld(layout);
+
+        private void InitializeWorld(WorldLayout layout)
         {
             if (_initialized) return;
-            if (_generator == null) { Debug.LogError("[WorldState] No WorldGenerator found in the scene."); return; }
             _initialized = true;
-            _generator.Initialize(_seed.Value, _worldSize.Value);
+            _generator.Initialize(layout);
             CreateWater();
+            GameEvents.RaiseLayoutProgress("Ready", 1f, false);
             GameEvents.RaiseWorldReady();
         }
 

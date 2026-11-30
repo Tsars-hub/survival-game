@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fccc6ed07d1230048b2ba7ec7f3badda, type: 3}
+  m_Name: BuildingLibrary
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingLibrary
+  kit: {fileID: 11400000, guid: 2a2d4994fd17cf742ae875c63f7e3d87, type: 2}
+  archetypes:
+  - {fileID: 11400000, guid: 7ac6e8cd21c84804f9218a6220b10761, type: 2}
+  - {fileID: 11400000, guid: 221408d5bac573b488d003a0feb2e8bc, type: 2}
+  - {fileID: 11400000, guid: 5bad89f00c99a14478918877aeaab9f8, type: 2}
+  - {fileID: 11400000, guid: 9c93f272d34d4b14e8977c29ed279305, type: 2}
+  - {fileID: 11400000, guid: b1fc192b4650fba44aba47a6f2ce184f, type: 2}
+  - {fileID: 11400000, guid: 391d9fcdf4fb1de48bf8898c2dd773ff, type: 2}
+  - {fileID: 11400000, guid: c22b2d9ccbf02f64692a8970711d70f6, type: 2}
+  - {fileID: 11400000, guid: bd1101e28b9af7e41a7ac10fc3166bdc, type: 2}
+  - {fileID: 11400000, guid: ee10c6f2398c2f9438c2fb0d32ee9add, type: 2}
+  - {fileID: 11400000, guid: eb7bddc5e679b4c48802562efbf7ecc5, type: 2}
+  - {fileID: 11400000, guid: 872edaf8f52100e419d1a28d409040f6, type: 2}
+  - {fileID: 11400000, guid: 28ba050b2608d8146a5b187a9a905ba4, type: 2}
+  - {fileID: 11400000, guid: f6d2c0d66a4cb164e88a0531a41e2106, type: 2}
+  - {fileID: 11400000, guid: 6412bb143b1902b4692c823a7c1cacae, type: 2}
+  - {fileID: 11400000, guid: acf3f7805055f9143bb99eccec3800c2, type: 2}
+  - {fileID: 11400000, guid: fdab0ae2d5047a5429ca2fba27ed6a11, type: 2}
+  - {fileID: 11400000, guid: aa0c2240083fea946bb2c27556828e92, type: 2}
+  - {fileID: 11400000, guid: 5a5e9b4a641ffc14fb5e39dd2eb4068d, type: 2}
+  - {fileID: 11400000, guid: 11d8cc859ad247b4f8e0ec884ff99e1e, type: 2}
+  - {fileID: 11400000, guid: 649881650427f0540ad93894faba8938, type: 2}

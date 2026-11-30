@@ -245,6 +245,16 @@ namespace DeadAlive.Gameplay.Input
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Map"",
+                    ""type"": ""Button"",
+                    ""id"": ""7d3b5e2a-41c6-4f0e-9a8b-2c6d1e5f9a31"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Hotbar1"",
                     ""type"": ""Button"",
                     ""id"": ""c9f0163b-5ee5-481f-8c46-d813c2fbee52"",
@@ -788,6 +798,17 @@ namespace DeadAlive.Gameplay.Input
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3f9c1a7e-5b2d-4e8f-a1c6-9d0e7b4a2c55"",
+                    ""path"": ""<Keyboard>/m"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Map"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1466,6 +1487,7 @@ namespace DeadAlive.Gameplay.Input
             m_Player_Flashlight = m_Player.FindAction("Flashlight", throwIfNotFound: true);
             m_Player_Drop = m_Player.FindAction("Drop", throwIfNotFound: true);
             m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
+            m_Player_Map = m_Player.FindAction("Map", throwIfNotFound: true);
             m_Player_Hotbar1 = m_Player.FindAction("Hotbar1", throwIfNotFound: true);
             m_Player_Hotbar2 = m_Player.FindAction("Hotbar2", throwIfNotFound: true);
             m_Player_Hotbar3 = m_Player.FindAction("Hotbar3", throwIfNotFound: true);
@@ -1579,6 +1601,7 @@ namespace DeadAlive.Gameplay.Input
         private readonly InputAction m_Player_Flashlight;
         private readonly InputAction m_Player_Drop;
         private readonly InputAction m_Player_Pause;
+        private readonly InputAction m_Player_Map;
         private readonly InputAction m_Player_Hotbar1;
         private readonly InputAction m_Player_Hotbar2;
         private readonly InputAction m_Player_Hotbar3;
@@ -1655,6 +1678,10 @@ namespace DeadAlive.Gameplay.Input
             /// Provides access to the underlying input action "Player/Pause".
             /// </summary>
             public InputAction @Pause => m_Wrapper.m_Player_Pause;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Map".
+            /// </summary>
+            public InputAction @Map => m_Wrapper.m_Player_Map;
             /// <summary>
             /// Provides access to the underlying input action "Player/Hotbar1".
             /// </summary>
@@ -1746,6 +1773,9 @@ namespace DeadAlive.Gameplay.Input
                 @Pause.started += instance.OnPause;
                 @Pause.performed += instance.OnPause;
                 @Pause.canceled += instance.OnPause;
+                @Map.started += instance.OnMap;
+                @Map.performed += instance.OnMap;
+                @Map.canceled += instance.OnMap;
                 @Hotbar1.started += instance.OnHotbar1;
                 @Hotbar1.performed += instance.OnHotbar1;
                 @Hotbar1.canceled += instance.OnHotbar1;
@@ -1817,6 +1847,9 @@ namespace DeadAlive.Gameplay.Input
                 @Pause.started -= instance.OnPause;
                 @Pause.performed -= instance.OnPause;
                 @Pause.canceled -= instance.OnPause;
+                @Map.started -= instance.OnMap;
+                @Map.performed -= instance.OnMap;
+                @Map.canceled -= instance.OnMap;
                 @Hotbar1.started -= instance.OnHotbar1;
                 @Hotbar1.performed -= instance.OnHotbar1;
                 @Hotbar1.canceled -= instance.OnHotbar1;
@@ -2237,6 +2270,13 @@ namespace DeadAlive.Gameplay.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnPause(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Map" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnMap(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Hotbar1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

@@ -5,6 +5,40 @@ using UnityEngine;
 
 namespace DeadAlive.Tests
 {
+    public class TerrainCompositionTests
+    {
+        [Test]
+        public void HeightmapJobMatchesComposerAndSeamsAgree()
+        {
+            var inp = LayoutTestAssets.Inputs();
+            var layout = WorldLayoutBuilder.BuildBlocking(1234, 8192, inp, out _);
+            var p = inp.world.BuildParams(1234, 8192);
+            var native = LayoutNative.Build(layout, inp.world.seaLevel, inp.hydrology, inp.roads, Unity.Collections.Allocator.TempJob);
+            const int res = 33; const float tile = 512f;
+            var a = new Unity.Collections.NativeArray<float>(res * res, Unity.Collections.Allocator.TempJob);
+            var b = new Unity.Collections.NativeArray<float>(res * res, Unity.Collections.Allocator.TempJob);
+            try
+            {
+                // Pick a tile containing the first city so roads, lots and maybe rivers are involved.
+                var city = layout.settlements.Find(s => s.type == SettlementType.City);
+                float ox = Mathf.Floor((city.center.x + 4096f) / tile) * tile - 4096f, oz = Mathf.Floor((city.center.z + 4096f) / tile) * tile - 4096f;
+                Unity.Jobs.IJobParallelForExtensions.Schedule(new HeightmapJob { Params = p, Layout = native, Origin = new float2(ox, oz), Resolution = res, TileSize = tile, Heights = a }, res * res, 64).Complete();
+                Unity.Jobs.IJobParallelForExtensions.Schedule(new HeightmapJob { Params = p, Layout = native, Origin = new float2(ox + tile, oz), Resolution = res, TileSize = tile, Heights = b }, res * res, 64).Complete();
+                float step = tile / (res - 1);
+                for (int z = 0; z < res; z += 4)
+                    for (int x = 0; x < res; x += 4)
+                    {
+                        // Burst (fast float math) and managed code differ slightly (~0.1–0.2 m); gameplay tolerates < 0.5 m.
+                        float expected = TerrainComposer.Height(p, native, ox + x * step, oz + z * step) / p.maxHeight;
+                        Assert.AreEqual(Mathf.Clamp01(expected), a[z * res + x], 0.5f / p.maxHeight, "job and composer disagree by more than 0.5 m");
+                    }
+                for (int z = 0; z < res; z++)
+                    Assert.AreEqual(a[z * res + (res - 1)], b[z * res], 1e-5f, "tile seam mismatch");
+            }
+            finally { a.Dispose(); b.Dispose(); native.Dispose(); }
+        }
+    }
+
     public class LayoutSerializationTests
     {
         private static WorldLayout Sample()

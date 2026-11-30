@@ -13,6 +13,9 @@ namespace DeadAlive.World
         {
             public int resolution;
             public bool lots, settlementBounds, roads, water;
+            /// <summary>Optional zoom region (world XZ min corner + edge length). regionSize &lt;= 0 renders the whole world.</summary>
+            public Vector2 regionMin;
+            public float regionSize;
             public static Options Default => new Options { resolution = 1024, lots = true, settlementBounds = true, roads = true, water = true };
         }
 
@@ -38,20 +41,30 @@ namespace DeadAlive.World
         public static Texture2D Render(WorldLayout layout, WorldGenSettings settings, Options o)
         {
             int res = math.max(64, o.resolution);
-            float size = layout.worldSize, half = size * 0.5f, px = size / res;
+            bool region = o.regionSize > 0f;
+            float size = region ? o.regionSize : layout.worldSize;
+            float2 origin = region ? new float2(o.regionMin.x, o.regionMin.y) : new float2(-layout.worldSize * 0.5f);
+            float px = size / res;
             var p = settings.BuildParams(layout.seed, layout.worldSize);
-            var grid = LayoutGrid.Build(p, layout.worldSize, size / (res - 1));
+            var heights = new float[res * res];
+            if (!region)
+            {
+                var grid = LayoutGrid.Build(p, layout.worldSize, size / (res - 1));
+                for (int y = 0; y < res; y++)
+                    for (int x = 0; x < res; x++) heights[y * res + x] = grid.Height[grid.Index(math.min(x, grid.N - 1), math.min(y, grid.N - 1))];
+            }
+            else heights = RegionHeightJob.Sample(p, origin, px, res);
             var cols = new Color32[res * res];
             float sea = settings.seaLevel;
+            float slopeScale = 0.08f * (layout.worldSize / res) / px * (region ? 0.25f : 1f);
 
             for (int y = 0; y < res; y++)
                 for (int x = 0; x < res; x++)
                 {
-                    int gi = grid.Index(math.min(x, grid.N - 1), math.min(y, grid.N - 1));
-                    float h = grid.Height[gi];
-                    float hx = grid.Height[grid.Index(math.min(x + 1, grid.N - 1), math.min(y, grid.N - 1))] - h;
-                    float hz = grid.Height[grid.Index(math.min(x, grid.N - 1), math.min(y + 1, grid.N - 1))] - h;
-                    float shade = math.saturate(0.75f - (hx + hz) * 0.08f);
+                    float h = heights[y * res + x];
+                    float hx = heights[y * res + math.min(x + 1, res - 1)] - h;
+                    float hz = heights[math.min(y + 1, res - 1) * res + x] - h;
+                    float shade = math.saturate(0.75f - (hx + hz) * slopeScale);
                     Color c;
                     if (h < sea) c = Color.Lerp(new Color(0.05f, 0.12f, 0.25f), new Color(0.12f, 0.28f, 0.42f), math.saturate((h - sea + 30f) / 30f));
                     else
@@ -64,10 +77,17 @@ namespace DeadAlive.World
                     cols[y * res + x] = c;
                 }
 
-            int ToPx(float w) => (int)math.floor((w + half) / px);
+            float HeightAtWorld(float2 w)
+            {
+                int x = math.clamp((int)((w.x - origin.x) / px), 0, res - 1), z = math.clamp((int)((w.y - origin.y) / px), 0, res - 1);
+                return heights[z * res + x];
+            }
+            // Line radius in pixels for a feature of the given world width (at least 0 = 1 px).
+            int Rad(float worldWidth, int minimum) => math.max(minimum, (int)math.round(worldWidth * 0.5f / px));
             void Plot(float wx, float wz, Color c, int r = 0)
             {
-                int cx = ToPx(wx), cz = ToPx(wz);
+                int cx = (int)math.floor((wx - origin.x) / px), cz = (int)math.floor((wz - origin.y) / px);
+                if (cx < -r - 1 || cz < -r - 1 || cx > res + r || cz > res + r) return;
                 for (int dz = -r; dz <= r; dz++)
                     for (int dx = -r; dx <= r; dx++)
                     {
@@ -78,6 +98,9 @@ namespace DeadAlive.World
             }
             void Line(float2 a, float2 b, Color c, int r)
             {
+                float m = (r + 1) * px;
+                if (math.max(a.x, b.x) < origin.x - m || math.min(a.x, b.x) > origin.x + size + m ||
+                    math.max(a.y, b.y) < origin.y - m || math.min(a.y, b.y) > origin.y + size + m) return;
                 int steps = math.max(1, (int)(math.distance(a, b) / (px * 0.5f)));
                 for (int i = 0; i <= steps; i++) { var q = math.lerp(a, b, i / (float)steps); Plot(q.x, q.y, c, r); }
             }
@@ -89,21 +112,28 @@ namespace DeadAlive.World
                 {
                     float2 mn = new float2(float.MaxValue), mx = new float2(float.MinValue);
                     foreach (var q in l.outline) { mn = math.min(mn, q); mx = math.max(mx, q); }
+                    mn = math.max(mn, origin); mx = math.min(mx, origin + size);
                     for (float z = mn.y; z <= mx.y; z += px)
                         for (float x = mn.x; x <= mx.x; x += px)
-                            if (Inside(l.outline, new float2(x, z)) && grid.SampleHeight(new float2(x, z)) < l.surfaceY) Plot(x, z, lakeCol);
+                            if (HeightAtWorld(new float2(x, z)) < l.surfaceY && Inside(l.outline, new float2(x, z))) Plot(x, z, lakeCol);
                 }
                 var riverCol = new Color(0.2f, 0.45f, 0.75f);
                 foreach (var r in layout.rivers)
-                    for (int i = 0; i < r.points.Count - 1; i++) Line(r.points[i], r.points[i + 1], riverCol, r.width[i] > 10f ? 1 : 0);
+                    for (int i = 0; i < r.points.Count - 1; i++) Line(r.points[i], r.points[i + 1], riverCol, Rad(r.width[i], r.width[i] > 10f && !region ? 1 : 0));
             }
             if (o.lots)
             {
+                bool InView(float2 c, float r) => c.x + r >= origin.x && c.y + r >= origin.y && c.x - r <= origin.x + size && c.y - r <= origin.y + size;
                 foreach (var s in layout.settlements)
                 {
+                    if (!InView(new float2((s.boundsMin.x + s.boundsMax.x) * 0.5f, (s.boundsMin.y + s.boundsMax.y) * 0.5f), math.length(s.boundsMax - s.boundsMin))) continue;
                     var fc = new Color(0.62f, 0.55f, 0.3f);
-                    foreach (var f in s.fields) FillRect(f.center, f.halfExtents, f.yaw, fc, px, Plot);
-                    foreach (var lot in s.lots) FillRect(new float2(lot.position.x, lot.position.z), new float2(lot.size.x, lot.size.y) * 0.4f, lot.yaw, new Color(0.25f, 0.22f, 0.2f), px, Plot);
+                    foreach (var f in s.fields) if (InView(f.center, math.length(f.halfExtents))) FillRect(f.center, f.halfExtents, f.yaw, fc, px, Plot);
+                    foreach (var lot in s.lots)
+                    {
+                        var c = new float2(lot.position.x, lot.position.z);
+                        if (InView(c, lot.size.magnitude)) FillRect(c, new float2(lot.size.x, lot.size.y) * 0.4f, lot.yaw, new Color(0.25f, 0.22f, 0.2f), px, Plot);
+                    }
                 }
             }
             if (o.roads)
@@ -114,7 +144,7 @@ namespace DeadAlive.World
                     foreach (var r in layout.roads)
                     {
                         if (r.cls != cls) continue;
-                        int rad = cls == RoadClass.Highway ? 1 : 0;
+                        int rad = Rad(r.width, cls == RoadClass.Highway && !region ? 1 : 0);
                         for (int i = 0; i < r.points.Count - 1; i++) Line(r.points[i].xz, r.points[i + 1].xz, RoadColor(cls), rad);
                     }
                 }
@@ -122,7 +152,7 @@ namespace DeadAlive.World
                 {
                     if (c.kind != CrossingKind.Bridge) continue;
                     var r = layout.roads[c.road];
-                    for (int i = c.startIdx; i < c.endIdx; i++) Line(r.points[i].xz, r.points[i + 1].xz, Color.black, 1);
+                    for (int i = c.startIdx; i < c.endIdx; i++) Line(r.points[i].xz, r.points[i + 1].xz, Color.black, Rad(r.width + 1f, 1));
                 }
             }
             if (o.settlementBounds)

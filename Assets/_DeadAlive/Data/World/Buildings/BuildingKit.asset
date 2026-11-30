@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9b1cce7e65204c4483f67bfcada9f3e, type: 3}
+  m_Name: BuildingKit
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingKit
+  materials:
+  - {fileID: 2100000, guid: 78f6f8fd37e09d84d8d3e79e9e2aec0a, type: 2}
+  - {fileID: 2100000, guid: e652e578124e6b84fb4d631b12a3db56, type: 2}
+  - {fileID: 2100000, guid: 17f1406c572850d4ab1f2cab6f1fc9fe, type: 2}
+  - {fileID: 2100000, guid: eba86f3908784064d9b24af8adf2bc97, type: 2}
+  - {fileID: 2100000, guid: df071ee22f45fcf4b8a5ea48c8211e69, type: 2}
+  - {fileID: 2100000, guid: bae22723b1bb2354291accc0b7501760, type: 2}
+  - {fileID: 2100000, guid: 9ad0f25b2222a8a48811a53887f64adc, type: 2}
+  door: {fileID: 3108995238311673949, guid: 5131b1ff076f7874f85b9d41c7e99699, type: 3}
+  doorWidth: 1
+  doorHeight: 2.1
+  interiorDoorChance: 0.75
+  wallThickness: 0.2
+  slabThickness: 0.2
+  foundationDepth: 0.8
+  sockets:
+  - id: Container_KitchenCabinet
+    prefab: {fileID: 5974575015586067567, guid: 67d4ef6eab03c004283cf298cc92e96f, type: 3}
+    size: {x: 2, y: 0.9, z: 0.6}
+    propSlot: 5
+  - id: Container_Fridge
+    prefab: {fileID: 2891223163057113789, guid: 57ff65af2bd483540bc8321b4f9aede9, type: 3}
+    size: {x: 0.7, y: 1.8, z: 0.7}
+    propSlot: 5
+  - id: Container_Wardrobe
+    prefab: {fileID: 2067071620239152130, guid: 4ff55e5ef1d289246b572b020547181c, type: 3}
+    size: {x: 1.4, y: 1.9, z: 0.6}
+    propSlot: 5
+  - id: Container_Dresser
+    prefab: {fileID: 2224051038259835452, guid: cf460cd696f87504bb1e71f79d48225a, type: 3}
+    size: {x: 1.2, y: 0.9, z: 0.5}
+    propSlot: 5
+  - id: Container_BathroomCabinet
+    prefab: {fileID: 5150222381737033377, guid: 76111205e8a3d754ca4b76e72e13c2d6, type: 3}
+    size: {x: 0.8, y: 0.8, z: 0.4}
+    propSlot: 5
+  - id: Container_TrashCan
+    prefab: {fileID: 7935619233356808368, guid: ef37678eac0e87541a7ef0f2c4e5b4f1, type: 3}
+    size: {x: 0.6, y: 1, z: 0.6}
+    propSlot: 5
+  - id: Container_ApartmentKitchen
+    prefab: {fileID: 6225116775437731697, guid: 3b46e6089dc41494c802f8014f70a857, type: 3}
+    size: {x: 1.8, y: 0.9, z: 0.6}
+    propSlot: 5
+  - id: Container_StoreShelf
+    prefab: {fileID: 3009613022308164490, guid: 902efb2712fb65443ac218e0beaa84a0, type: 3}
+    size: {x: 3, y: 1.6, z: 0.7}
+    propSlot: 5
+  - id: Container_Counter
+    prefab: {fileID: 4487777979413756822, guid: c4ada4b86d3e60c4bad5782b84a9ad00, type: 3}
+    size: {x: 2.4, y: 1, z: 0.8}
+    propSlot: 5
+  - id: Container_DrinksFridge
+    prefab: {fileID: 4803674403948764313, guid: 23bd2b6e1441d1a47baefb166d723359, type: 3}
+    size: {x: 2, y: 2, z: 0.7}
+    propSlot: 5
+  - id: Container_Toolbox
+    prefab: {fileID: 6868432054996197507, guid: 421b331ef2029a74caa9346aefcece8d, type: 3}
+    size: {x: 0.9, y: 1, z: 0.6}
+    propSlot: 5
+  - id: Container_Workbench
+    prefab: {fileID: 1724541404148725846, guid: 287f744440563114db4ab9cd5dda993b, type: 3}
+    size: {x: 2.4, y: 0.95, z: 0.8}
+    propSlot: 5
+  - id: Container_GarageShelf
+    prefab: {fileID: 5669807033039452430, guid: 121c30cebd5b6ad4d9208aec686cf98b, type: 3}
+    size: {x: 2.4, y: 2, z: 0.6}
+    propSlot: 5
+  - id: Container_Desk
+    prefab: {fileID: 1658652676327780766, guid: 041986b4de3e142409c0b4c9dcaf0e9e, type: 3}
+    size: {x: 1.6, y: 0.75, z: 0.8}
+    propSlot: 5
+  - id: Container_FilingCabinet
+    prefab: {fileID: 2049752889744934456, guid: 48bdec9a2d85c90449c9d4786554367b, type: 3}
+    size: {x: 0.5, y: 1.3, z: 0.6}
+    propSlot: 5
+  - id: Container_WarehouseRack
+    prefab: {fileID: 6198757081045319996, guid: d10cf344ec88c17429c5f2037d1dba91, type: 3}
+    size: {x: 4, y: 3, z: 1}
+    propSlot: 5
+  - id: Container_PharmacyShelf
+    prefab: {fileID: 4268500056370484149, guid: 7306005c209f5f64ba6a156fca7d6cba, type: 3}
+    size: {x: 2.4, y: 1.8, z: 0.5}
+    propSlot: 5
+  - id: Container_HardwareShelf
+    prefab: {fileID: 2915274797146988438, guid: 13320c21524f5fc4598fd7b80543c8bc, type: 3}
+    size: {x: 3, y: 1.8, z: 0.7}
+    propSlot: 5
+  - id: Container_DinerKitchen
+    prefab: {fileID: 8431557890953441362, guid: d8f7f332f6a127645aedb2fe847d5ad0, type: 3}
+    size: {x: 2.4, y: 0.9, z: 0.7}
+    propSlot: 5
+  - id: Container_BarnCrate
+    prefab: {fileID: 7455972137963598463, guid: 54304a673c0339443995924542648ae5, type: 3}
+    size: {x: 1.2, y: 0.9, z: 1}
+    propSlot: 5
+  - id: Container_CabinShelf
+    prefab: {fileID: 6037327748828625214, guid: ef0b87f0414eb18418b6d8c06bf701ed, type: 3}
+    size: {x: 1.2, y: 1.6, z: 0.4}
+    propSlot: 5
+  - id: Container_Locker
+    prefab: {fileID: 180265558347748628, guid: 762a2ae0fb774104083068423d242027, type: 3}
+    size: {x: 0.6, y: 1.9, z: 0.5}
+    propSlot: 5
+  - id: Bed
+    prefab: {fileID: 8565586058695285257, guid: be4af1aa66d43ea409a132e285a2628f, type: 3}
+    size: {x: 1.4, y: 0.5, z: 2}
+    propSlot: 5
+  - id: Prop_Table
+    prefab: {fileID: 0}
+    size: {x: 1.4, y: 0.75, z: 0.9}
+    propSlot: 5
+  - id: Prop_Couch
+    prefab: {fileID: 0}
+    size: {x: 2.2, y: 0.8, z: 0.9}
+    propSlot: 5
+  - id: Prop_TV
+    prefab: {fileID: 0}
+    size: {x: 1.2, y: 0.6, z: 0.5}
+    propSlot: 5
+  - id: Prop_Stove
+    prefab: {fileID: 0}
+    size: {x: 0.7, y: 0.9, z: 0.7}
+    propSlot: 6
+  - id: Prop_Toilet
+    prefab: {fileID: 0}
+    size: {x: 0.5, y: 0.8, z: 0.7}
+    propSlot: 6
+  - id: Prop_Bathtub
+    prefab: {fileID: 0}
+    size: {x: 0.8, y: 0.6, z: 1.7}
+    propSlot: 6
+  - id: Prop_Booth
+    prefab: {fileID: 0}
+    size: {x: 2, y: 1, z: 1.2}
+    propSlot: 5
+  - id: Prop_Pallet
+    prefab: {fileID: 0}
+    size: {x: 1.2, y: 0.3, z: 1.2}
+    propSlot: 5
+  - id: Prop_Crates
+    prefab: {fileID: 0}
+    size: {x: 1.5, y: 1.2, z: 1.2}
+    propSlot: 5
+  - id: Prop_HayBale
+    prefab: {fileID: 0}
+    size: {x: 1.2, y: 0.8, z: 0.8}
+    propSlot: 5
+  - id: Prop_Machine
+    prefab: {fileID: 0}
+    size: {x: 2, y: 1.6, z: 1.5}
+    propSlot: 6
+  - id: Prop_Checkout
+    prefab: {fileID: 0}
+    size: {x: 2, y: 1, z: 0.8}
+    propSlot: 5

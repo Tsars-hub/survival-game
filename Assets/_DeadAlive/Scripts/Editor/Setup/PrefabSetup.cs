@@ -428,9 +428,9 @@ namespace DeadAlive.EditorTools
             if (catalog == null) { catalog = ScriptableObject.CreateInstance<BuildingCatalog>(); AssetDatabase.CreateAsset(catalog, CatalogPath); }
             catalog.buildings = new[]
             {
-                new BuildingEntry { id = "House_Small", prefab = HouseSmall(), weight = 3f, zombieWeight = 3, footprint = new Vector2(12.2f, 8f),
+                new BuildingEntry { id = "House_Small", prefab = HouseSmall(), weight = 0.6f, zombieWeight = 3, footprint = new Vector2(12.2f, 8f),
                     zones = BuildingZone.Residential | BuildingZone.Farm | BuildingZone.Remote | BuildingZone.Outskirts },
-                new BuildingEntry { id = "House_TwoStory", prefab = HouseTwoStory(), weight = 2f, zombieWeight = 4, footprint = new Vector2(14.2f, 9f),
+                new BuildingEntry { id = "House_TwoStory", prefab = HouseTwoStory(), weight = 0.4f, zombieWeight = 4, footprint = new Vector2(14.2f, 9f),
                     zones = BuildingZone.Residential | BuildingZone.Farm },
                 new BuildingEntry { id = "ConvenienceStore", prefab = Store(), weight = 0.5f, zombieWeight = 6, footprint = new Vector2(14f, 15f),
                     zones = BuildingZone.Commercial },

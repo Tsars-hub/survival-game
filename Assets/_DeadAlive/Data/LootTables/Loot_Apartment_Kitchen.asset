@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f05ebfcfe98a94d818f325279cad73, type: 3}
+  m_Name: Loot_Apartment_Kitchen
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Loot.LootTable
+  rolls: {x: 1, y: 2}
+  emptyChance: 0.35
+  entries:
+  - item: {fileID: 11400000, guid: d6ba0d3282b4fee4596891198a09093f, type: 2}
+    subTable: {fileID: 0}
+    weight: 8
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 462a2d57d4da1bc46ba118461b2236b3, type: 2}
+    subTable: {fileID: 0}
+    weight: 8
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: be0901c7577c64f459e49701e3b8415f, type: 2}
+    subTable: {fileID: 0}
+    weight: 8
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 19353f15ebda93f48af887ab5ccf8d26, type: 2}
+    subTable: {fileID: 0}
+    weight: 6
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 4bf4af14ded93b840a5c98c60abfb012, type: 2}
+    subTable: {fileID: 0}
+    weight: 5
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 2262b8dd8008b114f87bee8d947c48a4, type: 2}
+    subTable: {fileID: 0}
+    weight: 4
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: a741168b5c4a217478c393766026f90d, type: 2}
+    subTable: {fileID: 0}
+    weight: 3
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 0dda3a9c3a392e940b6e60cb2221faf1, type: 2}
+    subTable: {fileID: 0}
+    weight: 2
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}

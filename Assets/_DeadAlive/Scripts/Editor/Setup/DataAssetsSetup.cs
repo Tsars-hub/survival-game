@@ -239,6 +239,23 @@ namespace DeadAlive.EditorTools
             Table("Garage_Toolbox", 1, 2, 0.3f, E("crowbar", 4), E("nails", 8, 10, 40), E("can_opener", 1), E("battery", 3), E("flashlight", 3), E("fire_axe", 0.6f));
             Table("Garage_Shelf", 1, 3, 0.3f, E("wood_plank", 6, 1, 3), E("nails", 6, 5, 25), E("baseball_bat", 2), E("sleeping_bag", 1), E("jacket", 1), E("dirty_water", 1));
             Table("Generic_Trash", 0, 1, 0.6f, E("rag", 6), E("dirty_water", 2), E("crackers", 2), E("soda", 2));
+            CreateM2LootTables();
+        }
+
+        /// <summary>M2 room/building loot tables (existing items only; M3+ extends them).</summary>
+        public static void CreateM2LootTables()
+        {
+            System.IO.Directory.CreateDirectory(LootDir);
+            Table("Apartment_Kitchen", 1, 2, 0.35f, E("canned_beans", 8), E("canned_soup", 8), E("crackers", 8), E("soda", 6), E("water_bottle", 5), E("can_opener", 4), E("kitchen_knife", 3), E("lighter", 2));
+            Table("Office_Desk", 0, 2, 0.45f, E("battery", 6, 1, 2), E("chocolate_bar", 5), E("painkillers", 4), E("lighter", 3), E("flashlight", 2), E("soda", 3), E("rag", 2));
+            Table("Warehouse_Shelf", 1, 3, 0.35f, E("wood_plank", 8, 1, 4), E("nails", 8, 10, 40), E("canned_beans", 4, 1, 3), E("water_bottle", 4, 1, 2), E("crowbar", 2), E("sleeping_bag", 1.5f), E("hiking_backpack", 0.6f));
+            Table("Pharmacy_Shelf", 1, 3, 0.25f, E("bandage", 10, 1, 3), E("painkillers", 10, 1, 2), E("rag", 4, 1, 2), E("water_bottle", 3), E("chocolate_bar", 2));
+            Table("Hardware_Shelf", 1, 3, 0.3f, E("nails", 10, 10, 50), E("wood_plank", 6, 1, 4), E("crowbar", 4), E("fire_axe", 2), E("flashlight", 4), E("battery", 6, 1, 4), E("can_opener", 2), E("lighter", 3));
+            Table("Restaurant_Kitchen", 1, 3, 0.3f, E("canned_beans", 8, 1, 3), E("canned_soup", 8, 1, 3), E("canned_peaches", 6, 1, 2), E("kitchen_knife", 5), E("water_bottle", 5), E("soda", 4, 1, 3), E("can_opener", 3));
+            Table("Farm_Barn", 0, 2, 0.4f, E("wood_plank", 6, 1, 3), E("nails", 5, 5, 25), E("fire_axe", 1.5f), E("dirty_water", 4), E("rag", 4), E("sleeping_bag", 1), E("jacket", 1.5f));
+            Table("Cabin_Shelf", 1, 2, 0.35f, E("canned_beans", 6), E("lighter", 5), E("flashlight", 4), E("battery", 4, 1, 2), E("sleeping_bag", 3), E("fire_axe", 1.5f), E("jacket", 2), E("water_bottle", 3));
+            Table("Industrial_Toolbox", 1, 2, 0.35f, E("crowbar", 5), E("nails", 6, 10, 40), E("battery", 4, 1, 2), E("flashlight", 4), E("fire_axe", 1), E("rag", 4), E("jacket", 1));
+            AssetDatabase.SaveAssets();
         }
 
         public static LootTable GetLoot(string name) => AssetDatabase.LoadAssetAtPath<LootTable>($"{LootDir}/Loot_{name}.asset");

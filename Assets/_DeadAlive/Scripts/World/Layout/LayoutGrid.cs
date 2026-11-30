@@ -68,6 +68,35 @@ namespace DeadAlive.World
         }
     }
 
+    /// <summary>Samples natural heights on a res×res grid starting at Origin with Cell spacing (pixel centres).</summary>
+    [BurstCompile]
+    public struct RegionHeightJob : IJobParallelFor
+    {
+        public WorldGenParams Params;
+        public int Res;
+        public float2 Origin;
+        public float Cell;
+        [WriteOnly] public NativeArray<float> Heights;
+
+        public void Execute(int i)
+        {
+            int x = i % Res, z = i / Res;
+            Heights[i] = WorldNoise.NaturalHeight(Params, Origin.x + (x + 0.5f) * Cell, Origin.y + (z + 0.5f) * Cell, out _);
+        }
+
+        /// <summary>Main thread helper: returns heights for the region as a managed array.</summary>
+        public static float[] Sample(in WorldGenParams g, float2 origin, float cell, int res)
+        {
+            var native = new NativeArray<float>(res * res, Allocator.TempJob);
+            try
+            {
+                new RegionHeightJob { Params = g, Res = res, Origin = origin, Cell = cell, Heights = native }.Schedule(res * res, 1024).Complete();
+                return native.ToArray();
+            }
+            finally { native.Dispose(); }
+        }
+    }
+
     [BurstCompile]
     public struct BaseHeightJob : IJobParallelFor
     {

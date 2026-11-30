@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b395f0dd14f8d1843a6475ebad3cbd22, type: 3}
+  m_Name: Arch_Com_Diner
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingArchetype
+  id: Com_Diner
+  zones: 6
+  widthRange: {x: 12, y: 16}
+  depthRange: {x: 10, y: 12}
+  floors: {x: 1, y: 1}
+  floorHeight: 3.2
+  program:
+  - type: {fileID: 11400000, guid: a7566e2335578e34f8ea41f2caea7b6c, type: 2}
+    minArea: 4
+    weight: 5
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 7cbc9cbbb7cada94b87656f62d3c971d, type: 2}
+    minArea: 4
+    weight: 2.5
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 49305664867708046bc00bd7ee763367, type: 2}
+    minArea: 4
+    weight: 0.8
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 627dc567ba14de74eb531ca864e3acfc, type: 2}
+    minArea: 4
+    weight: 1
+    required: 1
+    floor: 0
+  roof: 0
+  openPlan: 0
+  wideFrontDoor: 0
+  windowDensity: 3
+  backDoorChance: 1
+  parapet: 1
+  zombieWeight: 5
+  spawnWeight: 0.8
+  wallColors:
+  - {r: 0.78, g: 0.74, b: 0.66, a: 1}
+  - {r: 0.62, g: 0.66, b: 0.7, a: 1}
+  - {r: 0.72, g: 0.6, b: 0.5, a: 1}
+  - {r: 0.6, g: 0.65, b: 0.55, a: 1}
+  - {r: 0.82, g: 0.8, b: 0.76, a: 1}

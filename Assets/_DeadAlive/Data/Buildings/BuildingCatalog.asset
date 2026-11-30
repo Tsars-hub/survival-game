@@ -15,13 +15,13 @@ MonoBehaviour:
   buildings:
   - id: House_Small
     prefab: {fileID: 6071895219063066668, guid: 77e765679d89e364f8276dfe5efc7f1e, type: 3}
-    weight: 3
+    weight: 0.6
     zombieWeight: 3
     footprint: {x: 12.2, y: 8}
     zones: 45
   - id: House_TwoStory
     prefab: {fileID: 818566932383655584, guid: 0cd0589d6e21e6241bddc8fd1624eda2, type: 3}
-    weight: 2
+    weight: 0.4
     zombieWeight: 4
     footprint: {x: 14.2, y: 9}
     zones: 9

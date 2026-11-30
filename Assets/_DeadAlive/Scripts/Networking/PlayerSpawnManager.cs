@@ -65,6 +65,11 @@ namespace DeadAlive.Networking
             string playerId = PlayerIdentityRegistry.GetPlayerId(clientId);
             bool hasSave = SaveManager.TryLoadPlayer(playerId, out var data) && !data.dead;
             Vector3 pos = hasSave ? data.position + Vector3.up * 0.5f : _generator.FindSpawnPoint(StableHash.Fnv1a(playerId));
+            if (hasSave && !IsValidRestoredPosition(playerId, data.position))
+            {
+                pos = _generator.FindSpawnPoint(StableHash.Fnv1a(playerId));
+                Debug.LogWarning($"[PlayerSpawnManager] Saved position of {playerId} is invalid for the current world layout; moved to {pos}.");
+            }
             Quaternion rot = Quaternion.Euler(0f, hasSave ? data.yaw : Random.Range(0f, 360f), 0f);
 
             var no = Instantiate(_playerPrefab, pos, rot);
@@ -78,7 +83,21 @@ namespace DeadAlive.Networking
                 inv.RestoreState(data.inventory);
             }
             else inv.ServerGiveStarterKit();
+            _spawnedThisSession.Add(playerId);
             Debug.Log($"[PlayerSpawnManager] Spawned {PlayerIdentityRegistry.GetPlayerName(clientId)} at {pos} ({(hasSave ? "restored" : "new character")}).");
+        }
+
+        private readonly HashSet<string> _spawnedThisSession = new HashSet<string>();
+
+        /// <summary>Old saves (layout regenerated) or positions underwater / far from the ground are not trusted.</summary>
+        private bool IsValidRestoredPosition(string playerId, Vector3 p)
+        {
+            bool firstSpawn = _spawnedThisSession.Add(playerId);
+            if (firstSpawn && DeadAlive.World.WorldState.Instance != null && DeadAlive.World.WorldState.Instance.LayoutRegeneratedForExistingWorld) return false;
+            float ground = _generator.HeightAt(p);
+            if (_generator.IsUnderwater(p) && p.y < _generator.WaterLevelAt(p.x, p.z)) return false;
+            // Inside buildings the player can be above the terrain (upper floors) but never far below it.
+            return p.y > ground - 2f && p.y < ground + 40f;
         }
 
         private void OnRespawned(PlayerCharacter p)

@@ -30,6 +30,8 @@ namespace DeadAlive.World
         [Tooltip("Large open interiors (warehouses, barns): no interior walls.")] public bool openPlan;
         [Tooltip("Wide front opening (garage/barn door).")] public bool wideFrontDoor;
         [Tooltip("Windows per 10 m of exterior wall.")] public float windowDensity = 2f;
+        [Range(0f, 1f)] public float backDoorChance = 0.6f;
+        [Tooltip("Flat roofs get a low parapet wall (commercial look).")] public bool parapet;
         public float zombieWeight = 3f;
         public float spawnWeight = 1f;
         [Tooltip("Facade tint variants (greybox).")] public Color[] wallColors = { new Color(0.78f, 0.74f, 0.66f), new Color(0.62f, 0.66f, 0.7f), new Color(0.72f, 0.6f, 0.5f) };

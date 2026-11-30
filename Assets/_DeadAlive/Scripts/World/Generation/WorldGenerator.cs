@@ -20,6 +20,7 @@ namespace DeadAlive.World
         [SerializeField] private RoadSettings _roads;
         [SerializeField] private SettlementDensityProfile _density;
         [SerializeField] private NameParts _names;
+        [SerializeField] private BuildingLibrary _buildings;
 
         private LayoutNative _native;
         private WorldLayout _layout;
@@ -55,9 +56,12 @@ namespace DeadAlive.World
             _native = default;
         }
 
+        public BuildingLibrary Buildings => _buildings;
+
         public LayoutInputs CreateInputs() => new LayoutInputs
         {
-            world = _settings, hydrology = _hydrology, roads = _roads, catalog = _catalog, density = _density, names = _names
+            world = _settings, hydrology = _hydrology, roads = _roads, catalog = _catalog, density = _density, names = _names,
+            archetypes = _buildings != null ? _buildings.archetypes : null
         };
 
         /// <summary>Generates the layout locally (blocking). Used by host/editor paths without a pre-built layout.</summary>
@@ -139,22 +143,54 @@ namespace DeadAlive.World
             return best;
         }
 
-        /// <summary>Deterministic dry-land spawn point, 180-450 m away from the first settlement.</summary>
+        /// <summary>
+        /// Deterministic rural spawn: a point 8–40 m beside a road, 300–900 m from the nearest town or city, outside
+        /// every settlement, on dry and walkable ground. Falls back to any dry point near the map centre.
+        /// </summary>
         public Vector3 FindSpawnPoint(uint salt)
         {
             var rng = new DeterministicRandom(StableHash.Combine((uint)Seed, salt ^ 0xA5A5u));
-            Vector3 anchor = _settlements.Count > 0 ? _settlements[0].center : Vector3.zero;
+            var roads = _layout != null ? _layout.roads : null;
+            if (roads != null && roads.Count > 0)
+            {
+                for (int i = 0; i < 600; i++)
+                {
+                    var road = roads[rng.Range(0, roads.Count)];
+                    if (road.points.Count < 2 || road.cls == RoadClass.Street) continue;
+                    int k = rng.Range(0, road.points.Count - 1);
+                    var a = road.points[k]; var b = road.points[k + 1];
+                    var dir = new Vector2(b.x - a.x, b.z - a.z).normalized;
+                    var side = new Vector2(-dir.y, dir.x) * (rng.Chance(0.5f) ? 1f : -1f);
+                    float off = road.width * 0.5f + rng.Range(8f, 40f);
+                    float x = a.x + side.x * off, z = a.z + side.y * off;
+                    if (Mathf.Abs(x) > HalfSize - 400f || Mathf.Abs(z) > HalfSize - 400f) continue;
+                    if (!IsRuralSpawnSite(x, z)) continue;
+                    float h = HeightAt(x, z);
+                    if (h < WaterLevelAt(x, z) + 1.5f || SlopeAt(x, z) > 18f) continue;
+                    return new Vector3(x, h + 1.2f, z);
+                }
+            }
             for (int i = 0; i < 400; i++)
             {
-                float dist = rng.Range(180f, 450f);
-                float ang = rng.Range(0f, Mathf.PI * 2f);
-                float x = anchor.x + Mathf.Cos(ang) * dist, z = anchor.z + Mathf.Sin(ang) * dist;
-                if (Mathf.Abs(x) > HalfSize - 300f || Mathf.Abs(z) > HalfSize - 300f) continue;
+                float x = rng.Range(-HalfSize * 0.5f, HalfSize * 0.5f), z = rng.Range(-HalfSize * 0.5f, HalfSize * 0.5f);
                 float h = HeightAt(x, z);
-                if (h < WaterLevelAt(x, z) + 2f || SlopeAt(x, z) > 18f) continue;
+                if (h < WaterLevelAt(x, z) + 2f || SlopeAt(x, z) > 18f || GetSettlementAt(new Vector3(x, 0, z), 30f) != null) continue;
                 return new Vector3(x, h + 1.2f, z);
             }
-            return new Vector3(anchor.x, HeightAt(anchor.x, anchor.z) + 1.2f, anchor.z);
+            return new Vector3(0f, HeightAt(0f, 0f) + 1.2f, 0f);
+        }
+
+        private bool IsRuralSpawnSite(float x, float z)
+        {
+            var p = new Vector3(x, 0f, z);
+            float nearestTown = float.MaxValue;
+            foreach (var s in _settlements)
+            {
+                float d = s.DistanceToBounds(p);
+                if (d < 40f) return false; // never inside or right next to any settlement
+                if (s.type == SettlementType.Town || s.type == SettlementType.City) nearestTown = Mathf.Min(nearestTown, d);
+            }
+            return nearestTown >= 300f && nearestTown <= 900f;
         }
         #endregion
     }

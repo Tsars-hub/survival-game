@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f05ebfcfe98a94d818f325279cad73, type: 3}
+  m_Name: Loot_Industrial_Toolbox
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Loot.LootTable
+  rolls: {x: 1, y: 2}
+  emptyChance: 0.35
+  entries:
+  - item: {fileID: 11400000, guid: 704f4772f9a2157439e5360f3ea70b37, type: 2}
+    subTable: {fileID: 0}
+    weight: 5
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: b975d528847eac640adc6cfb57114c3a, type: 2}
+    subTable: {fileID: 0}
+    weight: 6
+    count: {x: 10, y: 40}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: b6b9171abc3415148bd882f0611918cf, type: 2}
+    subTable: {fileID: 0}
+    weight: 4
+    count: {x: 1, y: 2}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 02ff2974300dd364cb79e84c17bbf2da, type: 2}
+    subTable: {fileID: 0}
+    weight: 4
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: bf121c779bc288248b11bc5027b57331, type: 2}
+    subTable: {fileID: 0}
+    weight: 1
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 9932af51ba19fd84ba1583d13170e7c3, type: 2}
+    subTable: {fileID: 0}
+    weight: 4
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: c9cb2c5711da8994a9f378f60d5f6944, type: 2}
+    subTable: {fileID: 0}
+    weight: 1
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}

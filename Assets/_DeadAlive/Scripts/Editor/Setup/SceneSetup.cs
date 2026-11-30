@@ -166,6 +166,7 @@ namespace DeadAlive.EditorTools
             PrefabSetup.Set(gen, "_roads", AssetDatabase.LoadAssetAtPath<RoadSettings>(WorldAssetsSetup.RoadSettingsPath));
             PrefabSetup.Set(gen, "_density", AssetDatabase.LoadAssetAtPath<SettlementDensityProfile>(WorldAssetsSetup.DensityPath));
             PrefabSetup.Set(gen, "_names", AssetDatabase.LoadAssetAtPath<NameParts>(WorldAssetsSetup.NamePartsPath));
+            PrefabSetup.Set(gen, "_buildings", AssetDatabase.LoadAssetAtPath<BuildingLibrary>(BuildingAssetsSetup.LibraryPath));
             PrefabSetup.Set(water, "_generator", gen);
             PrefabSetup.Set(water, "_streamer", streamer);
             var roadMeshes = worldGo.AddComponent<RoadMeshBuilder>();

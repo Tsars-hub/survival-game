@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b395f0dd14f8d1843a6475ebad3cbd22, type: 3}
+  m_Name: Arch_Farm_MachineShed
+  m_EditorClassIdentifier: DeadAlive.World::DeadAlive.World.BuildingArchetype
+  id: Farm_MachineShed
+  zones: 28
+  widthRange: {x: 10, y: 14}
+  depthRange: {x: 8, y: 10}
+  floors: {x: 1, y: 1}
+  floorHeight: 4.5
+  program:
+  - type: {fileID: 11400000, guid: aa1b6e8e6b50ea641a1d5a73a0db92f0, type: 2}
+    minArea: 4
+    weight: 5
+    required: 1
+    floor: 0
+  - type: {fileID: 11400000, guid: 627dc567ba14de74eb531ca864e3acfc, type: 2}
+    minArea: 4
+    weight: 1
+    required: 1
+    floor: 0
+  roof: 0
+  openPlan: 1
+  wideFrontDoor: 1
+  windowDensity: 0.5
+  backDoorChance: 0.3
+  parapet: 0
+  zombieWeight: 1
+  spawnWeight: 2
+  wallColors:
+  - {r: 0.52, g: 0.55, b: 0.57, a: 1}
+  - {r: 0.45, g: 0.5, b: 0.45, a: 1}
+  - {r: 0.6, g: 0.58, b: 0.5, a: 1}

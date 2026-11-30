@@ -15,6 +15,7 @@ namespace DeadAlive.Gameplay.Player
 
         public event Action InventoryPressed;
         public event Action PausePressed;
+        public event Action MapPressed;
         public event Action ToggleViewPressed;
         public event Action FlashlightPressed;
         public event Action DropPressed;
@@ -53,6 +54,7 @@ namespace DeadAlive.Gameplay.Player
 
             if (p.Inventory.WasPressedThisFrame()) InventoryPressed?.Invoke();
             if (p.Pause.WasPressedThisFrame()) PausePressed?.Invoke();
+            if (p.Map.WasPressedThisFrame()) MapPressed?.Invoke();
             if (GameplayBlocked) return;
             if (p.ToggleView.WasPressedThisFrame()) ToggleViewPressed?.Invoke();
             if (p.Flashlight.WasPressedThisFrame()) FlashlightPressed?.Invoke();

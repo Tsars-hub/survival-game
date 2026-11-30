@@ -316,6 +316,46 @@ This was created with the help of Assistant, a Unity Artificial Intelligence pro
     width: 380px;
 }
 
+.overlay--loading {
+    background-color: rgb(10, 11, 12);
+}
+
+.loading-panel {
+    width: 460px;
+    align-items: center;
+}
+
+.loading-track {
+    width: 100%;
+    height: 8px;
+    margin-top: 12px;
+}
+
+.map-panel {
+    align-items: center;
+}
+
+.map-image {
+    width: 720px;
+    height: 720px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+    background-color: rgb(14, 30, 50);
+}
+
+.map-marker {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    margin-top: -6px;
+    border-radius: 6px;
+    background-color: rgb(255, 60, 40);
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
 .death-title {
     color: var(--danger);
     font-size: 48px;

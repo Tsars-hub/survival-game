@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f05ebfcfe98a94d818f325279cad73, type: 3}
+  m_Name: Loot_Pharmacy_Shelf
+  m_EditorClassIdentifier: DeadAlive.Gameplay::DeadAlive.Gameplay.Loot.LootTable
+  rolls: {x: 1, y: 3}
+  emptyChance: 0.25
+  entries:
+  - item: {fileID: 11400000, guid: 18ca00c4bb50c3e409cf42e9f505ce5c, type: 2}
+    subTable: {fileID: 0}
+    weight: 10
+    count: {x: 1, y: 3}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 157dea3a9c32b4f42b61e435ab9bce96, type: 2}
+    subTable: {fileID: 0}
+    weight: 10
+    count: {x: 1, y: 2}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 9932af51ba19fd84ba1583d13170e7c3, type: 2}
+    subTable: {fileID: 0}
+    weight: 4
+    count: {x: 1, y: 2}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 4bf4af14ded93b840a5c98c60abfb012, type: 2}
+    subTable: {fileID: 0}
+    weight: 3
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
+  - item: {fileID: 11400000, guid: 494f806006c2b3840b753c80194f12f4, type: 2}
+    subTable: {fileID: 0}
+    weight: 2
+    count: {x: 1, y: 1}
+    condition: {x: 0.35, y: 1}
+    charge: {x: 0.1, y: 0.9}
