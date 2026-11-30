@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Plains
   treeDensity: 0.03
   treePrototypeIndices: 0100000002000000i
+  densityRange: {x: 0, y: 30}
+  speciesWeights:
+  - 0.5
+  - 0
+  - 0
+  - 1.5
+  - 2
+  - 0.5
+  - 1
+  - 0.2
+  - 0.2
+  undergrowthDensity: 40
+  grassDensity: 1
+  treeLine: 520
   baseTemperatureC: 17
   wildZombieDensity: 0.25
   wildlifeDensity: 1

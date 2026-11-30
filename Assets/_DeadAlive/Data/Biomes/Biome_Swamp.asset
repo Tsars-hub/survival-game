@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Swamp
   treeDensity: 0.22
   treePrototypeIndices: 0200000001000000i
+  densityRange: {x: 40, y: 120}
+  speciesWeights:
+  - 0
+  - 0
+  - 0
+  - 1
+  - 0
+  - 0
+  - 0
+  - 1.5
+  - 3
+  undergrowthDensity: 150
+  grassDensity: 0.8
+  treeLine: 520
   baseTemperatureC: 16
   wildZombieDensity: 0.2
   wildlifeDensity: 1

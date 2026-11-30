@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Mountains
   treeDensity: 0.08
   treePrototypeIndices: 0000000002000000i
+  densityRange: {x: 10, y: 180}
+  speciesWeights:
+  - 1.5
+  - 3
+  - 2.5
+  - 0.2
+  - 0
+  - 0
+  - 0
+  - 0.5
+  - 0
+  undergrowthDensity: 60
+  grassDensity: 0.3
+  treeLine: 520
   baseTemperatureC: 9
   wildZombieDensity: 0.05
   wildlifeDensity: 1

@@ -54,6 +54,20 @@ namespace DeadAlive.World
         {
             if (_native.IsCreated) _native.Dispose();
             _native = default;
+            if (_forest.IsCreated) _forest.Dispose();
+            _forest = default;
+        }
+
+        private ForestNative _forest;
+        public ForestNative Forest => _forest;
+
+        /// <summary>Canopy density (trees/ha) at the XZ position, 0 where trees are masked (roads, lots, water...).</summary>
+        public float ForestDensityAt(float x, float z)
+        {
+            if (!IsInitialized) return 0f;
+            float h = HeightAt(x, z);
+            if (TerrainComposer.Surface(_native, x, z, h).blockTrees) return 0f;
+            return TerrainComposer.ForestDensityAt(Params, _native, _forest, x, z, h);
         }
 
         public BuildingLibrary Buildings => _buildings;
@@ -86,6 +100,7 @@ namespace DeadAlive.World
             WorldSize = layout.worldSize;
             Params = _settings.BuildParams(layout.seed, layout.worldSize);
             _native = LayoutNative.Build(layout, _settings.seaLevel, _hydrology, _roads, Allocator.Persistent);
+            _forest = _settings.BuildForest(layout.seed, Allocator.Persistent);
             _settlements.AddRange(layout.settlements);
 
             IsInitialized = true;

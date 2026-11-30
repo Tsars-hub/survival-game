@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Beach
   treeDensity: 0.01
   treePrototypeIndices: 02000000i
+  densityRange: {x: 0, y: 8}
+  speciesWeights:
+  - 1
+  - 0
+  - 0
+  - 0.3
+  - 0
+  - 0
+  - 0
+  - 0.3
+  - 0
+  undergrowthDensity: 25
+  grassDensity: 0.25
+  treeLine: 520
   baseTemperatureC: 18
   wildZombieDensity: 0.1
   wildlifeDensity: 1

@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Ocean
   treeDensity: 0
   treePrototypeIndices: 
+  densityRange: {x: 0, y: 0}
+  speciesWeights:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  undergrowthDensity: 0
+  grassDensity: 0
+  treeLine: 520
   baseTemperatureC: 14
   wildZombieDensity: 0
   wildlifeDensity: 1

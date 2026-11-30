@@ -148,6 +148,39 @@ namespace DeadAlive.World
             return info;
         }
 
+        /// <summary>
+        /// Canopy density in trees per hectare (pure, deterministic, Burst-compatible):
+        /// biome range × cluster noise × forest-edge falloff × (1 − clearings) × tree-line falloff.
+        /// Masks (roads, rivers, lots, water) are applied separately via <see cref="Surface"/>.
+        /// </summary>
+        public static float ForestDensity(in WorldGenParams g, in ForestNative f, float x, float z, float h, BiomeType biome)
+        {
+            if (!f.IsCreated) return 0f;
+            float4 b = f.Biome[(int)biome];
+            if (b.y <= 0f) return 0f;
+            float2 p = new float2(x, z);
+            float cluster = WorldNoise.Fbm(p * f.ClusterFreq + f.OffCluster, 3) * 0.5f + 0.5f;
+            float density = math.lerp(b.x, b.y, math.smoothstep(0.3f, 0.62f, cluster));
+
+            if (biome == BiomeType.Forest)
+            {
+                // Forest biome = moisture above a threshold (see WorldNoise.Classify); thin out over the edge band.
+                float rel = h - g.seaLevel;
+                float threshold = rel > 120f ? 0.5f : 0.47f;
+                float m = WorldNoise.Moisture(g, x, z);
+                density *= math.lerp(0.25f, 1f, math.smoothstep(threshold, threshold + f.EdgeBand, m));
+            }
+
+            float clearing = WorldNoise.Fbm(p * f.ClearingFreq + f.OffClearing, 2) * 0.5f + 0.5f;
+            density *= 1f - math.smoothstep(f.ClearingThreshold, f.ClearingThreshold + 0.05f, clearing);
+            density *= 1f - math.smoothstep(b.z - 80f, b.z, h);
+            return math.max(0f, density);
+        }
+
+        /// <summary>Forest density at a point including biome classification (managed convenience).</summary>
+        public static float ForestDensityAt(in WorldGenParams g, in LayoutNative l, in ForestNative f, float x, float z, float h)
+            => ForestDensity(g, f, x, z, h, Biome(g, l, x, z, h));
+
         public static BiomeType Biome(in WorldGenParams g, in LayoutNative l, float x, float z, float h)
         {
             if (l.IsCreated)

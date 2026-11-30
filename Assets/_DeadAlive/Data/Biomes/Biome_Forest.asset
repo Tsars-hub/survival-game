@@ -16,6 +16,20 @@ MonoBehaviour:
   displayName: Forest
   treeDensity: 0.5
   treePrototypeIndices: 0000000000000000010000000100000002000000i
+  densityRange: {x: 150, y: 400}
+  speciesWeights:
+  - 3
+  - 2.5
+  - 1.5
+  - 1.2
+  - 1
+  - 1.2
+  - 0.8
+  - 0.3
+  - 0
+  undergrowthDensity: 260
+  grassDensity: 0.35
+  treeLine: 520
   baseTemperatureC: 14
   wildZombieDensity: 0.2
   wildlifeDensity: 1

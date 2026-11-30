@@ -31,6 +31,7 @@ namespace DeadAlive.EditorTools
         public static void GenerateAllM2()
         {
             WorldAssetsSetup.GenerateM2Assets();
+            ForestAssetsSetup.Generate();
             Generate();
             Debug.Log("[Setup] All M2 assets generated. Regenerate scenes with Dead Alive/Setup if the World scene was rebuilt.");
         }

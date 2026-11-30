@@ -1,3 +1,4 @@
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -46,8 +47,28 @@ namespace DeadAlive.World
         public BiomeDefinition[] biomes;
         [Tooltip("Must follow TerrainLayerIndex order.")] public TerrainLayer[] terrainLayers;
         public Material terrainMaterial;
-        [Tooltip("Tree prefabs used as terrain tree prototypes.")] public GameObject[] treePrefabs;
+        [Tooltip("Legacy M1 tree prefabs (used only when treeSpecies is empty).")] public GameObject[] treePrefabs;
         public Material waterMaterial;
+
+        [Header("Forests (M2 A12)")]
+        [Tooltip("Tree species = terrain tree prototypes (index-aligned with BiomeDefinition.speciesWeights).")]
+        public TreeSpecies[] treeSpecies = new TreeSpecies[0];
+        [Tooltip("Jittered placement grid cell (m). 4 m = 625 candidate cells per hectare.")] public float treeCellSize = 4f;
+        [Tooltip("Cluster noise frequency (1/m): thick stands vs thinner parts.")] public float forestClusterFrequency = 1f / 350f;
+        [Tooltip("Clearing/meadow noise frequency (1/m).")] public float forestClearingFrequency = 1f / 260f;
+        [Tooltip("Clearing noise (0..1) above which the canopy opens up.")] [Range(0f, 1f)] public float forestClearingThreshold = 0.68f;
+        [Tooltip("Moisture band over which forest edges thin out (≈ 40–80 m).")] public float forestEdgeBand = 0.05f;
+        [Tooltip("Share of saplings / young trees (rest are mature).")] public Vector2 saplingYoungShare = new Vector2(0.15f, 0.35f);
+        [Tooltip("Upper bound of tree instances per tile.")] public int maxTreesPerTile = 25000;
+
+        [Header("Undergrowth & grass (M2 A12)")]
+        public UndergrowthEntry[] undergrowth = new UndergrowthEntry[0];
+        [Tooltip("Undergrowth instances per hectare outside forests (scaled by biome).")] public float undergrowthOpenShare = 0.15f;
+        [Tooltip("Grass detail prototypes (prefabs with a single mesh). 0 = green grass, 1 = dry tufts.")]
+        public GameObject[] grassPrefabs = new GameObject[0];
+        public int grassDetailResolution = 256;
+        public float grassDistance = 110f;
+        [Tooltip("Max detail instances per grass cell (2 m) at full density.")] public int grassMaxPerCell = 6;
 
         [Header("Streaming")]
         public float clientLoadRadius = 1100f;
@@ -60,6 +81,49 @@ namespace DeadAlive.World
         {
             if (biomes != null) foreach (var b in biomes) if (b != null && b.type == t) return b;
             return null;
+        }
+
+        public bool HasSpecies => treeSpecies != null && treeSpecies.Length > 0;
+
+        /// <summary>Native forest lookup tables. Caller disposes.</summary>
+        public ForestNative BuildForest(int seed, Allocator alloc)
+        {
+            var rng = new Core.DeterministicRandom((uint)seed * 2654435761u + 97u);
+            int sc = HasSpecies ? treeSpecies.Length : 0;
+            var f = new ForestNative
+            {
+                ClusterFreq = forestClusterFrequency, ClearingFreq = forestClearingFrequency,
+                ClearingThreshold = forestClearingThreshold, EdgeBand = Mathf.Max(0.001f, forestEdgeBand),
+                CellSize = Mathf.Max(1f, treeCellSize),
+                OffCluster = new float2(rng.Range(-9000f, 9000f), rng.Range(-9000f, 9000f)),
+                OffClearing = new float2(rng.Range(-9000f, 9000f), rng.Range(-9000f, 9000f)),
+                SaplingShare = saplingYoungShare.x, YoungShare = saplingYoungShare.y,
+                SpeciesCount = sc,
+                Biome = new NativeArray<float4>(ForestNative.BiomeCount, alloc),
+                Grass = new NativeArray<float>(ForestNative.BiomeCount, alloc),
+                SpeciesCdf = new NativeArray<float>(math.max(1, ForestNative.BiomeCount * sc), alloc),
+                Species = new NativeArray<float2>(math.max(1, sc), alloc)
+            };
+            for (int s = 0; s < sc; s++)
+                f.Species[s] = new float2(Mathf.Max(0.5f, treeSpecies[s].minSpacing), treeSpecies[s].scale > 0f ? treeSpecies[s].scale : 1f);
+            for (int b = 0; b < ForestNative.BiomeCount; b++)
+            {
+                var def = GetBiome((BiomeType)b);
+                if (def == null) continue;
+                f.Biome[b] = new float4(def.densityRange.x, def.densityRange.y, def.treeLine, def.undergrowthDensity);
+                f.Grass[b] = def.grassDensity;
+                if (sc == 0) continue;
+                float total = 0f;
+                for (int s = 0; s < sc; s++) total += def.speciesWeights != null && s < def.speciesWeights.Length ? Mathf.Max(0f, def.speciesWeights[s]) : 0f;
+                float acc = 0f;
+                for (int s = 0; s < sc; s++)
+                {
+                    float w = def.speciesWeights != null && s < def.speciesWeights.Length ? Mathf.Max(0f, def.speciesWeights[s]) : 0f;
+                    acc += total > 0f ? w / total : 0f;
+                    f.SpeciesCdf[b * sc + s] = total > 0f ? (s == sc - 1 ? 1f : acc) : 0f;
+                }
+            }
+            return f;
         }
 
         public WorldGenParams BuildParams(int seed, int worldSize)

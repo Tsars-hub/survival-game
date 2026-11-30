@@ -46,8 +46,41 @@ namespace DeadAlive.World
                 Origin = new float2(o.x, o.y), TileSize = s.tileSize, Alpha = _alpha
             };
             _handle = sJob.Schedule(ar * ar, 128, hHandle);
+
+            if (s.HasSpecies && _gen.Forest.IsCreated)
+            {
+                _blocked = BuildBlockedBoxes(o, s.tileSize);
+                _trees = new NativeList<TreeOut>(4096, Allocator.Persistent);
+                var tJob = new TreePlacementJob
+                {
+                    Params = _gen.Params, Layout = _gen.Native, Forest = _gen.Forest, Heights = _heights, Blocked = _blocked,
+                    HeightRes = hr, TileSize = s.tileSize, MaxHeight = s.maxHeight, Origin = new float2(o.x, o.y),
+                    Seed = StableHash.Combine(_gen.Seed, Coord.x * 7919 + 13, Coord.y * 104729 + 7), MaxTrees = s.maxTreesPerTile,
+                    Output = _trees
+                };
+                _handle = JobHandle.CombineDependencies(_handle, tJob.Schedule(hHandle));
+            }
             State = TileState.Scheduled;
         }
+
+        private NativeList<TreeOut> _trees;
+        private NativeArray<float4> _blocked;
+
+        /// <summary>Settlement bounds (+10 m) overlapping this tile; trees never grow inside settlements.</summary>
+        private NativeArray<float4> BuildBlockedBoxes(Vector2 origin, float size)
+        {
+            var list = new System.Collections.Generic.List<float4>();
+            foreach (var st in _gen.Settlements)
+            {
+                var b = new float4(st.boundsMin.x - 10f, st.boundsMin.y - 10f, st.boundsMax.x + 10f, st.boundsMax.y + 10f);
+                if (b.z < origin.x || b.w < origin.y || b.x > origin.x + size || b.y > origin.y + size) continue;
+                list.Add(b);
+            }
+            return new NativeArray<float4>(list.ToArray(), Allocator.Persistent);
+        }
+
+        /// <summary>Number of trees placed on this tile (after Build).</summary>
+        public int TreeCount { get; private set; }
 
         public bool IsJobComplete => _handle.IsCompleted;
 
@@ -105,6 +138,32 @@ namespace DeadAlive.World
         private void PlaceTrees(TerrainData data)
         {
             var s = _gen.Settings;
+            if (_trees.IsCreated)
+            {
+                var protos = new TreePrototype[s.treeSpecies.Length];
+                for (int i = 0; i < protos.Length; i++) protos[i] = new TreePrototype { prefab = s.treeSpecies[i].prefab };
+                data.treePrototypes = protos;
+                var arr = new TreeInstance[_trees.Length];
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    var t = _trees[i];
+                    arr[i] = new TreeInstance
+                    {
+                        position = new Vector3(t.position.x, t.position.y, t.position.z), prototypeIndex = t.species,
+                        widthScale = t.widthScale, heightScale = t.heightScale, rotation = t.rotation,
+                        color = Color.white, lightmapColor = Color.white
+                    };
+                }
+                data.SetTreeInstances(arr, true);
+                TreeCount = arr.Length;
+                return;
+            }
+            PlaceTreesLegacy(data);
+        }
+
+        private void PlaceTreesLegacy(TerrainData data)
+        {
+            var s = _gen.Settings;
             if (s.treePrefabs == null || s.treePrefabs.Length == 0) return;
             var protos = new TreePrototype[s.treePrefabs.Length];
             for (int i = 0; i < protos.Length; i++) protos[i] = new TreePrototype { prefab = s.treePrefabs[i] };
@@ -156,6 +215,8 @@ public void Destroy()
         {
             if (_heights.IsCreated) _heights.Dispose();
             if (_alpha.IsCreated) _alpha.Dispose();
+            if (_trees.IsCreated) _trees.Dispose();
+            if (_blocked.IsCreated) _blocked.Dispose();
         }
     }
 }
